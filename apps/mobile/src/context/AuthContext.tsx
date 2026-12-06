@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { router } from "expo-router";
 import type { Session } from "@supabase/supabase-js";
-import type { Profile } from "@tiagolifestyle/shared";
+import { disableWebPush, type Profile } from "@tiagolifestyle/shared";
 import { supabase } from "@/lib/supabase";
 import i18n from "@/lib/i18n";
 
@@ -89,6 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: error?.message ?? null };
       },
       signOut: async () => {
+        // Este telemóvel deixa de receber notificações desta conta.
+        await disableWebPush();
         await supabase.auth.signOut();
       },
       resetPassword: async (email) => {

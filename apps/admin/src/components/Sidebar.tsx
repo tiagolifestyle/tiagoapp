@@ -14,6 +14,7 @@ import {
   Trophy,
   LogOut,
 } from "lucide-react";
+import { disableWebPush } from "@tiagolifestyle/shared";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 const NAV_ITEMS = [
@@ -34,6 +35,7 @@ export function Sidebar({ coachName }: { coachName: string }) {
 
   async function handleLogout() {
     const supabase = createBrowserSupabaseClient();
+    await disableWebPush();
     await supabase.auth.signOut();
     router.replace("/login");
     router.refresh();

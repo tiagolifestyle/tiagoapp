@@ -331,6 +331,26 @@
     "alreadySubmitted": "You've already submitted this week's check-in.",
     "coachResponse": "Coach's response"
   },
+  "notifications": {
+    "title": "Notifications",
+    "promptTitle": "Turn on notifications 🔔",
+    "promptText": "Get a notification on your phone when Tiago sends you a message or when your plan is about to end.",
+    "enable": "Turn on",
+    "notNow": "Not now",
+    "iosInstall": "On iPhone, first add the app to your Home Screen: tap Share and then “Add to Home Screen”. Then open the app from its icon.",
+    "enabled": "On for this phone ✓",
+    "blocked": "Blocked. Turn them on in your phone or browser settings.",
+    "unsupported": "This browser doesn't support notifications.",
+    "failed": "Couldn't turn them on. Please try again."
+  },
+  "renewal": {
+    "title_zero": "Your plan ends today",
+    "title_one": "Your plan ends tomorrow",
+    "title_other": "Your plan ends on {{date}}",
+    "text": "Renew to keep going! 💪",
+    "button": "Renew",
+    "whatsapp": "Hi Tiago, I'd like to renew my plan!"
+  },
   "admin": {
     "dashboardTitle": "Overview",
     "totalClients": "Total clients",

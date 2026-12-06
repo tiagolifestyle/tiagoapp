@@ -10,6 +10,8 @@ import { useTheme } from "@/context/ThemeContext";
 import { useDashboard } from "@/hooks/useDashboard";
 import { Card } from "@/components/Card";
 import { StatTile } from "@/components/StatTile";
+import { RenewalBanner } from "@/components/RenewalBanner";
+import { PushPromptCard } from "@/components/PushNotifications";
 import { LEVEL_IMAGES } from "@/components/levelImages";
 import { getLevel } from "@tiagolifestyle/shared";
 import { darkenColor } from "@/lib/darkenColor";
@@ -82,6 +84,9 @@ export default function DashboardScreen() {
             <Image source={brandLogo} resizeMode="contain" style={{ width: 50, height: 53 }} />
           </View>
         </View>
+
+        <RenewalBanner />
+        <PushPromptCard />
 
         <Link href="/(client)/rewards">
           <Card className="w-full flex-row items-center gap-3 border-accent-muted bg-surface-elevated">

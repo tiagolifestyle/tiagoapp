@@ -331,6 +331,26 @@
     "alreadySubmitted": "Já enviaste o check-in desta semana.",
     "coachResponse": "Resposta do coach"
   },
+  "notifications": {
+    "title": "Notificações",
+    "promptTitle": "Ativa as notificações 🔔",
+    "promptText": "Recebe um aviso no telemóvel quando o Tiago te enviar uma mensagem ou quando o teu plano estiver a terminar.",
+    "enable": "Ativar",
+    "notNow": "Agora não",
+    "iosInstall": "No iPhone, adiciona primeiro a app ao ecrã principal: toca em Partilhar e depois em «Adicionar ao ecrã principal». Depois abre a app a partir do ícone.",
+    "enabled": "Ativadas neste telemóvel ✓",
+    "blocked": "Bloqueadas. Ativa-as nas definições do telemóvel ou do browser.",
+    "unsupported": "Este browser não suporta notificações.",
+    "failed": "Não foi possível ativar. Tenta outra vez."
+  },
+  "renewal": {
+    "title_zero": "O teu plano termina hoje",
+    "title_one": "O teu plano termina amanhã",
+    "title_other": "O teu plano termina a {{date}}",
+    "text": "Renova para continuar! 💪",
+    "button": "Renovar",
+    "whatsapp": "Olá Tiago, quero renovar o meu plano!"
+  },
   "admin": {
     "dashboardTitle": "Visão geral",
     "totalClients": "Total de clientes",

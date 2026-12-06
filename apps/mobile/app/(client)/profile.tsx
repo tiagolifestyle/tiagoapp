@@ -16,6 +16,7 @@ import { useTheme, type ThemeMode } from "@/context/ThemeContext";
 import { supabase } from "@/lib/supabase";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
+import { NotificationsSettingCard } from "@/components/PushNotifications";
 
 const localeLabels: Record<SupportedLocale, string> = {
   pt: "Português",
@@ -216,6 +217,8 @@ export default function ProfileScreen() {
             ))}
           </View>
         </Card>
+
+        <NotificationsSettingCard />
 
         <Card className="gap-2">
           <View className="flex-row items-center justify-between gap-3">
