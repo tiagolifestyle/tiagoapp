@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { View, Text, Image, ScrollView, RefreshControl, Pressable } from "react-native";
 import { Link, router, useFocusEffect } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -35,8 +35,6 @@ export default function DashboardScreen() {
   const { profile } = useAuth();
   const { theme } = useTheme();
   const { data, isLoading, refresh, refreshCompletedToday } = useDashboard(profile?.id);
-  // O cartão Pós-parto acompanha a altura do cartão do peso (que agora tem a linha).
-  const [weightTileHeight, setWeightTileHeight] = useState(0);
   const firstName = profile?.full_name?.split(" ")[0] ?? "";
   // No fundo claro, o dourado e o rosa escurecem um pouco para se lerem bem.
   const nutritionColor = theme === "light" ? darkenColor(NUTRITION_COLOR) : NUTRITION_COLOR;
@@ -116,7 +114,6 @@ export default function DashboardScreen() {
             label={t("dashboard.currentWeight")}
             weights={data.recentWeights}
             onPress={() => router.push("/(client)/progress")}
-            onLayout={(event) => setWeightTileHeight(Math.round(event.nativeEvent.layout.height))}
           />
           <View className="flex-1">
             <Link href="/(client)/postpartum">
@@ -132,11 +129,7 @@ export default function DashboardScreen() {
               >
                 <View
                   className="w-full items-end overflow-hidden rounded-3xl border p-5"
-                  style={{
-                    borderColor: "rgba(244,114,182,0.4)",
-                    backgroundColor: "rgba(244,114,182,0.08)",
-                    minHeight: Math.max(104, weightTileHeight),
-                  }}
+                  style={{ borderColor: "rgba(244,114,182,0.4)", backgroundColor: "rgba(244,114,182,0.08)", minHeight: 104 }}
                 >
                   <LinearGradient
                     colors={["rgba(244,114,182,0.9)", "rgba(244,114,182,0)"]}

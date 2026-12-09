@@ -1,5 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from "react";
-import { View, Text, Pressable, type LayoutChangeEvent } from "react-native";
+import { View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import SvgRoot, {
   Path as SvgPath,
@@ -36,32 +36,42 @@ const GOLD = "#C9A227";
 const UP = "#3FAE6E"; // subiu → verde
 const DOWN = "#E0574C"; // desceu → vermelho
 const SAME = "#9A9AA5"; // igual (ou só um registo) → cinzento
-const LINE_HEIGHT = 40;
+const LINE_HEIGHT = 20; // linha baixa, no fundo do cartão: o cartão mantém a altura de antes
+const LABEL_BADGE_GAP = 6;
 
 interface WeightTileProps {
   label: string;
   weights: number[]; // do mais antigo para o mais recente
   onPress?: () => void;
-  onLayout?: (event: LayoutChangeEvent) => void;
 }
 
 function formatKg(value: number) {
   return `${Number(value.toFixed(1))}`;
 }
 
-// Diferença entre o último peso e o anterior: verde se subiu, vermelho se desceu, cinzento se igual / só um registo.
-function TrendBadge({ weights }: { weights: number[] }) {
-  if (weights.length === 0) return null;
+function weightChange(weights: number[]) {
   const diff = weights.length >= 2 ? Math.round((weights[weights.length - 1] - weights[weights.length - 2]) * 10) / 10 : 0;
-  const color = diff > 0 ? UP : diff < 0 ? DOWN : SAME;
-  const icon = diff > 0 ? "trending-up" : diff < 0 ? "trending-down" : null;
-  const text = diff > 0 ? `+${formatKg(diff)} kg` : diff < 0 ? `-${formatKg(Math.abs(diff))} kg` : "= 0 kg";
+  return {
+    color: diff > 0 ? UP : diff < 0 ? DOWN : SAME,
+    icon: diff > 0 ? ("trending-up" as const) : diff < 0 ? ("trending-down" as const) : null,
+    number: diff > 0 ? `+${formatKg(diff)}` : diff < 0 ? `-${formatKg(Math.abs(diff))}` : "= 0",
+  };
+}
 
+// Etiqueta pequena: verde se subiu, vermelho se desceu, cinzento se igual / só um registo.
+// "full" = seta + "-1.4 kg"; "noKg" = seta + "-1.4"; "bare" = só "-1.4" (para caber em telemóveis estreitos).
+type BadgeSize = "full" | "noKg" | "bare";
+
+function TrendBadge({ weights, size }: { weights: number[]; size: BadgeSize }) {
+  const change = weightChange(weights);
   return (
-    <View className="flex-row items-center gap-1 rounded-md px-1.5 py-0.5" style={{ backgroundColor: `${color}26` }}>
-      {icon ? <Ionicons name={icon} size={12} color={color} /> : null}
-      <Text className="text-xs font-semibold" style={{ color }}>
-        {text}
+    <View
+      className="flex-row items-center rounded-md px-1 py-0.5"
+      style={{ backgroundColor: `${change.color}26`, gap: 2 }}
+    >
+      {change.icon && size !== "bare" ? <Ionicons name={change.icon} size={10} color={change.color} /> : null}
+      <Text className="text-[10px] font-semibold" style={{ color: change.color }}>
+        {size === "full" ? `${change.number} kg` : change.number}
       </Text>
     </View>
   );
@@ -69,7 +79,7 @@ function TrendBadge({ weights }: { weights: number[] }) {
 
 // Linha dourada com sombra, como no Progresso. Com 0 ou 1 registo fica reta (decoração).
 function Sparkline({ weights, width }: { weights: number[]; width: number }) {
-  const pad = 5;
+  const pad = 4;
   const usable = width - pad * 2;
   const values = weights.length >= 2 ? weights : [0, 0];
   const min = Math.min(...values);
@@ -94,27 +104,87 @@ function Sparkline({ weights, width }: { weights: number[]; width: number }) {
         </LinearGradient>
       </Defs>
       <Path d={area} fill="url(#weightFill)" />
-      <Path d={line} stroke={GOLD} strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <Circle cx={last.x} cy={last.y} r={4} fill={GOLD} />
+      <Path d={line} stroke={GOLD} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx={last.x} cy={last.y} r={3} fill={GOLD} />
     </Svg>
   );
 }
 
-// Cartão "Peso atual" do Início: último peso, diferença para o registo anterior e linha dos últimos registos.
-export function WeightTile({ label, weights, onPress, onLayout }: WeightTileProps) {
-  const [width, setWidth] = useState(0);
+const BADGE_SIZES: BadgeSize[] = ["full", "noKg", "bare"];
+const BADGE_RIGHT = 10; // a etiqueta encosta ao canto direito (usa parte da margem do cartão)
+const CARD_PADDING = 20;
+
+// Cartão "Peso atual" do Início, com a mesma altura de antes: título, etiqueta no canto, peso e a linha no fundo.
+export function WeightTile({ label, weights, onPress }: WeightTileProps) {
+  const [rowWidth, setRowWidth] = useState(0);
+  const [labelWidth, setLabelWidth] = useState(0);
+  const [badgeWidths, setBadgeWidths] = useState<Partial<Record<BadgeSize, number>>>({});
+  const [lineWidth, setLineWidth] = useState(0);
   const latest = weights.length > 0 ? weights[weights.length - 1] : null;
+  const hasBadge = weights.length > 0;
+
+  // Espaço livre à direita do título; escolhe a etiqueta mais completa que lá cabe.
+  const available = rowWidth + (CARD_PADDING - BADGE_RIGHT) - labelWidth - LABEL_BADGE_GAP;
+  const measured = rowWidth > 0 && labelWidth > 0 && BADGE_SIZES.every((size) => badgeWidths[size] != null);
+  const badgeSize: BadgeSize = measured
+    ? (BADGE_SIZES.find((size) => (badgeWidths[size] ?? 0) <= available) ?? "bare")
+    : "full";
+  // Último recurso (telemóvel muito estreito): o título encurta com "…" para não ficar por baixo da etiqueta.
+  const labelMaxWidth =
+    hasBadge && measured && (badgeWidths.bare ?? 0) > available
+      ? Math.max(0, rowWidth + (CARD_PADDING - BADGE_RIGHT) - LABEL_BADGE_GAP - (badgeWidths.bare ?? 0))
+      : undefined;
 
   return (
-    <Pressable onPress={onPress} onLayout={onLayout} className="flex-1 active:opacity-80">
+    <Pressable onPress={onPress} className="flex-1 active:opacity-80">
       <Card className="flex-1 gap-1.5">
-        <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-          <Text className="text-xs uppercase tracking-wide text-muted">{label}</Text>
-          <TrendBadge weights={weights} />
+        <View className="flex-row items-center" onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
+          <Text
+            className="text-xs uppercase tracking-wide text-muted"
+            numberOfLines={1}
+            style={labelMaxWidth != null ? { maxWidth: labelMaxWidth } : undefined}
+          >
+            {label}
+          </Text>
+          {/* Cópia invisível só para medir a largura natural do título. */}
+          <Text
+            className="text-xs uppercase tracking-wide"
+            style={{ position: "absolute", top: 0, left: 0, opacity: 0, pointerEvents: "none" }}
+            onLayout={(event) => setLabelWidth(event.nativeEvent.layout.width)}
+          >
+            {label}
+          </Text>
         </View>
         <Text className="text-2xl font-semibold text-foreground">{latest != null ? `${formatKg(latest)} kg` : "—"}</Text>
-        <View className="mt-1" onLayout={(event) => setWidth(Math.floor(event.nativeEvent.layout.width))}>
-          {width > 0 ? <Sparkline weights={weights} width={width} /> : <View style={{ height: LINE_HEIGHT }} />}
+
+        {hasBadge ? (
+          <View pointerEvents="none" style={{ position: "absolute", top: 19, right: BADGE_RIGHT, opacity: measured ? 1 : 0 }}>
+            <TrendBadge weights={weights} size={badgeSize} />
+          </View>
+        ) : null}
+        {/* Cópias invisíveis só para medir a largura de cada versão da etiqueta. */}
+        {hasBadge
+          ? BADGE_SIZES.map((size) => (
+              <View
+                key={size}
+                pointerEvents="none"
+                style={{ position: "absolute", top: 0, left: 0, opacity: 0 }}
+                onLayout={(event) => {
+                  const width = event.nativeEvent.layout.width;
+                  setBadgeWidths((prev) => (prev[size] === width ? prev : { ...prev, [size]: width }));
+                }}
+              >
+                <TrendBadge weights={weights} size={size} />
+              </View>
+            ))
+          : null}
+
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", left: CARD_PADDING, right: CARD_PADDING, bottom: 8, height: LINE_HEIGHT }}
+          onLayout={(event) => setLineWidth(Math.floor(event.nativeEvent.layout.width))}
+        >
+          {lineWidth > 0 ? <Sparkline weights={weights} width={lineWidth} /> : null}
         </View>
       </Card>
     </Pressable>
