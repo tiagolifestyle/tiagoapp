@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { View, Text, Image, ScrollView, RefreshControl, Pressable } from "react-native";
 import { Link, router, useFocusEffect } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -9,7 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useDashboard } from "@/hooks/useDashboard";
 import { Card } from "@/components/Card";
-import { StatTile } from "@/components/StatTile";
+import { WeightTile } from "@/components/WeightTile";
 import { RenewalBanner } from "@/components/RenewalBanner";
 import { PushPromptCard } from "@/components/PushNotifications";
 import { LEVEL_IMAGES } from "@/components/levelImages";
@@ -35,6 +35,8 @@ export default function DashboardScreen() {
   const { profile } = useAuth();
   const { theme } = useTheme();
   const { data, isLoading, refresh, refreshCompletedToday } = useDashboard(profile?.id);
+  // O cartão Pós-parto acompanha a altura do cartão do peso (que agora tem a linha).
+  const [weightTileHeight, setWeightTileHeight] = useState(0);
   const firstName = profile?.full_name?.split(" ")[0] ?? "";
   // No fundo claro, o dourado e o rosa escurecem um pouco para se lerem bem.
   const nutritionColor = theme === "light" ? darkenColor(NUTRITION_COLOR) : NUTRITION_COLOR;
@@ -110,9 +112,11 @@ export default function DashboardScreen() {
         )}
 
         <View className="flex-row gap-3">
-          <StatTile
+          <WeightTile
             label={t("dashboard.currentWeight")}
-            value={data.latestMetric?.weight_kg ? `${data.latestMetric.weight_kg} kg` : "—"}
+            weights={data.recentWeights}
+            onPress={() => router.push("/(client)/progress")}
+            onLayout={(event) => setWeightTileHeight(Math.round(event.nativeEvent.layout.height))}
           />
           <View className="flex-1">
             <Link href="/(client)/postpartum">
@@ -128,7 +132,11 @@ export default function DashboardScreen() {
               >
                 <View
                   className="w-full items-end overflow-hidden rounded-3xl border p-5"
-                  style={{ borderColor: "rgba(244,114,182,0.4)", backgroundColor: "rgba(244,114,182,0.08)", minHeight: 104 }}
+                  style={{
+                    borderColor: "rgba(244,114,182,0.4)",
+                    backgroundColor: "rgba(244,114,182,0.08)",
+                    minHeight: Math.max(104, weightTileHeight),
+                  }}
                 >
                   <LinearGradient
                     colors={["rgba(244,114,182,0.9)", "rgba(244,114,182,0)"]}

@@ -11,6 +11,8 @@ export interface DashboardData {
   todayDay: (WorkoutDay & { exercises: TodayWorkoutExercise[] }) | null;
   nutritionPlan: NutritionPlan | null;
   latestMetric: ProgressMetric | null;
+  // Últimos pesos registados (até 6, do mais antigo para o mais recente) — a linha do cartão "Peso atual".
+  recentWeights: number[];
   unreadMessagesCount: number;
   pendingCheckin: boolean;
   streakDays: number;
@@ -28,6 +30,7 @@ const emptyDashboard: DashboardData = {
   todayDay: null,
   nutritionPlan: null,
   latestMetric: null,
+  recentWeights: [],
   unreadMessagesCount: 0,
   pendingCheckin: false,
   streakDays: 0,
@@ -121,34 +124,49 @@ export function useDashboard(clientId: string | undefined) {
 
     const todayWeekday = new Date().getDay();
 
-    const [currentPlanId, nutritionResult, metricResult, checkinResult, conversationResult, streak, completedToday] =
-      await Promise.all([
-        fetchCurrentWorkoutPlanId(clientId),
-        supabase
-          .from("nutrition_plans")
-          .select("*")
-          .eq("client_id", clientId)
-          .eq("status", "active")
-          .order("version", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from("progress_metrics")
-          .select("*")
-          .eq("client_id", clientId)
-          .order("recorded_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from("checkins")
-          .select("id")
-          .eq("client_id", clientId)
-          .eq("week_start", currentWeekStart())
-          .maybeSingle(),
-        supabase.from("conversations").select("id").eq("client_id", clientId).maybeSingle(),
-        computeStreak(clientId),
-        fetchCompletedToday(clientId),
-      ]);
+    const [
+      currentPlanId,
+      nutritionResult,
+      metricResult,
+      checkinResult,
+      conversationResult,
+      streak,
+      completedToday,
+      weightsResult,
+    ] = await Promise.all([
+      fetchCurrentWorkoutPlanId(clientId),
+      supabase
+        .from("nutrition_plans")
+        .select("*")
+        .eq("client_id", clientId)
+        .eq("status", "active")
+        .order("version", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("progress_metrics")
+        .select("*")
+        .eq("client_id", clientId)
+        .order("recorded_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("checkins")
+        .select("id")
+        .eq("client_id", clientId)
+        .eq("week_start", currentWeekStart())
+        .maybeSingle(),
+      supabase.from("conversations").select("id").eq("client_id", clientId).maybeSingle(),
+      computeStreak(clientId),
+      fetchCompletedToday(clientId),
+      supabase
+        .from("progress_metrics")
+        .select("weight_kg, recorded_at")
+        .eq("client_id", clientId)
+        .not("weight_kg", "is", null)
+        .order("recorded_at", { ascending: false })
+        .limit(6),
+    ]);
 
     let todayDay: DashboardData["todayDay"] = null;
     const planWeek = currentPlanId ? await computePlanWeek(currentPlanId) : null;
@@ -187,6 +205,7 @@ export function useDashboard(clientId: string | undefined) {
       todayDay,
       nutritionPlan: (nutritionResult.data as NutritionPlan | null) ?? null,
       latestMetric: (metricResult.data as ProgressMetric | null) ?? null,
+      recentWeights: (weightsResult.data ?? []).map((row) => Number(row.weight_kg)).reverse(),
       unreadMessagesCount,
       pendingCheckin: !checkinResult.data,
       streakDays: streak,
