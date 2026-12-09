@@ -111,7 +111,7 @@ export default function DashboardScreen() {
 
         <View className="flex-row gap-3">
           <WeightTile
-            label={t("dashboard.currentWeight")}
+            label={t("dashboard.weightShort")}
             weights={data.recentWeights}
             onPress={() => router.push("/(client)/progress")}
           />
