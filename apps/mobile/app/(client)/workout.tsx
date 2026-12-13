@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useWorkoutPlan, type PlanDay } from "@/hooks/useWorkoutPlan";
+import { useExerciseAlternatives } from "@/hooks/useExerciseAlternatives";
 import { Card } from "@/components/Card";
 import { ExerciseRow } from "@/components/ExerciseRow";
 import { RmCalculatorButton } from "@/components/RmCalculatorButton";
@@ -38,6 +39,7 @@ export default function WorkoutScreen() {
   }, [plan]);
 
   const selectedDay = dayByWeekday.get(selectedWeekday) ?? null;
+  const alternatives = useExerciseAlternatives(plan?.days.flatMap((day) => day.exercises.map((e) => e.exercise_id)) ?? []);
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
@@ -116,6 +118,7 @@ export default function WorkoutScreen() {
                     index={index}
                     loads={loads[exercise.id] ?? []}
                     onSaveLoad={(setIndex, value) => saveLoad(exercise.id, setIndex, value)}
+                    alternatives={alternatives.get(exercise.exercise_id)}
                   />
                 ))}
 

@@ -163,7 +163,12 @@ export function ExerciseLibraryView({ initialExercises }: { initialExercises: Ex
       </div>
 
       {editingExercise !== undefined && (
-        <ExerciseFormModal exercise={editingExercise} onClose={() => setEditingExercise(undefined)} onSaved={handleSaved} />
+        <ExerciseFormModal
+          exercise={editingExercise}
+          allExercises={exercises}
+          onClose={() => setEditingExercise(undefined)}
+          onSaved={handleSaved}
+        />
       )}
     </div>
   );

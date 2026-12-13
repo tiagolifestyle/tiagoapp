@@ -120,6 +120,11 @@
     "progression": "Progression",
     "progressionWeek": "Week {{week}}",
     "exercise": "Exercise",
+    "alternatives": "Alternatives",
+    "alternativesHint": "If the machine or bench is busy, you can do one of these instead, with the same sets and reps.",
+    "insteadOf": "Instead of",
+    "alternativesLoadNote": "Log the load on the plan exercise, as usual.",
+    "close": "Close",
     "weekdaysShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
   },
   "nutrition": {

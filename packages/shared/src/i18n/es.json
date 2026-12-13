@@ -120,6 +120,11 @@
     "progression": "Progresión",
     "progressionWeek": "Semana {{week}}",
     "exercise": "Ejercicio",
+    "alternatives": "Alternativas",
+    "alternativesHint": "Si la máquina o el banco están ocupados, puedes hacer uno de estos, con las mismas series y repeticiones.",
+    "insteadOf": "En lugar de",
+    "alternativesLoadNote": "Registra la carga en el ejercicio del plan, como siempre.",
+    "close": "Cerrar",
     "weekdaysShort": ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
   },
   "nutrition": {
