@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import type { Exercise } from "@tiagolifestyle/shared";
 import type { PlanExercise } from "@/hooks/useWorkoutPlan";
+import { THEME_VARS, useTheme } from "@/context/ThemeContext";
 
 interface ExerciseRowProps {
   item: PlanExercise;
@@ -63,6 +64,7 @@ function SetLoadBox({
 
 export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [] }: ExerciseRowProps) {
   const { t } = useTranslation();
+  const { theme } = useTheme();
   const [imageExpanded, setImageExpanded] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [alternativesOpen, setAlternativesOpen] = useState(false);
@@ -100,7 +102,7 @@ export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [] 
 
       {alternatives.length > 0 && (
         <Modal visible={alternativesOpen} transparent animationType="fade" onRequestClose={() => setAlternativesOpen(false)}>
-          <Pressable className="flex-1 justify-end bg-black/70" onPress={() => setAlternativesOpen(false)}>
+          <Pressable className="flex-1 justify-end bg-black/70" style={THEME_VARS[theme]} onPress={() => setAlternativesOpen(false)}>
             <Pressable className="max-h-[85%] rounded-t-3xl bg-surface p-5" onPress={() => {}}>
               <ScrollView contentContainerClassName="gap-3 pb-2">
                 <View className="h-1.5 w-10 self-center rounded-full bg-border" />
