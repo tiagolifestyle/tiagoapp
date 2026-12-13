@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { View, Text } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import type { PlanMeal } from "@/hooks/useNutritionPlan";
@@ -15,9 +16,12 @@ function formatTime(time: string | null) {
 interface MealCardProps {
   meal: PlanMeal;
   accentColor: string;
+  // Só para refeições trocadas pelo cliente ("O meu prato"): etiqueta por baixo do nome e parte de baixo.
+  badge?: string;
+  footer?: ReactNode;
 }
 
-export function MealCard({ meal, accentColor }: MealCardProps) {
+export function MealCard({ meal, accentColor, badge, footer }: MealCardProps) {
   const time = formatTime(meal.time);
   const { theme } = useTheme();
   const isLight = theme === "light";
@@ -66,6 +70,14 @@ export function MealCard({ meal, accentColor }: MealCardProps) {
             ) : null}
           </View>
 
+          {badge ? (
+            <View className="-mt-1 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: `${accentColor}24` }}>
+              <Text className="text-xs font-bold" style={{ color: textColor }}>
+                ✓ {badge}
+              </Text>
+            </View>
+          ) : null}
+
           <View className="gap-2.5">
             {meal.items.map((item) => (
               <View key={item.id} className="gap-0.5">
@@ -86,6 +98,8 @@ export function MealCard({ meal, accentColor }: MealCardProps) {
               </View>
             ))}
           </View>
+
+          {footer}
         </View>
       </View>
     </View>

@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, ScrollView, Pressable, RefreshControl, Linking } from "react-native";
-import { Link, useFocusEffect } from "expo-router";
+import { Link, router, useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,6 +10,9 @@ import { useDishesAccess } from "@/hooks/useSpecialDishes";
 import { supabase } from "@/lib/supabase";
 import { StatTile } from "@/components/StatTile";
 import { MealCard } from "@/components/MealCard";
+import { useMealSwaps } from "@/hooks/useMealSwaps";
+import { swapAsMeal } from "@/lib/dishDisplay";
+import { mealTarget, parseMealKcal, sameTarget } from "@tiagolifestyle/shared";
 
 // Ordem de exibição Segunda→Domingo; os valores são o índice de Date.getDay() (0=Domingo).
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -18,9 +21,10 @@ const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const MEAL_COLORS = ["#F97316", "#3B82F6", "#FBBF24", "#3FAE6E", "#C9A227"];
 
 export default function NutritionScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { profile } = useAuth();
   const { plan, isLoading, refresh } = useNutritionPlan(profile?.id);
+  const { swaps, refresh: refreshSwaps, removeSwaps } = useMealSwaps(profile?.id);
   const { locked: dishesLocked, pointsRequired: dishesPointsRequired, refresh: refreshDishesAccess } = useDishesAccess(
     profile?.id
   );
@@ -29,7 +33,8 @@ export default function NutritionScreen() {
   useFocusEffect(
     useCallback(() => {
       refreshDishesAccess();
-    }, [refreshDishesAccess])
+      refreshSwaps();
+    }, [refreshDishesAccess, refreshSwaps])
   );
   const weekdayLabels = t("workout.weekdaysShort", { returnObjects: true }) as string[];
   const [selectedWeekday, setSelectedWeekday] = useState(() => new Date().getDay());
@@ -57,6 +62,29 @@ export default function NutritionScreen() {
   }, [plan]);
 
   const visibleMeals = mealsByWeekday.get(selectedWeekday) ?? [];
+
+  // "O meu prato": só conta se ainda bate com a meta atual da refeição; se o plano mudou, sai.
+  const validSwapFor = useCallback(
+    (meal: PlanMeal) => {
+      const swap = swaps.get(meal.id);
+      const kcal = parseMealKcal(meal.notes);
+      if (!swap || !plan || kcal == null) return null;
+      return sameTarget(swap.target, mealTarget(plan, kcal)) ? swap : null;
+    },
+    [swaps, plan]
+  );
+  const staleSwapIds = useMemo(() => {
+    if (!plan) return [];
+    const mealIds = new Set(plan.meals.map((meal) => meal.id));
+    return [...swaps.keys()].filter((mealId) => {
+      const meal = plan.meals.find((item) => item.id === mealId);
+      return mealIds.has(mealId) && meal ? !validSwapFor(meal) : false;
+    });
+  }, [plan, swaps, validSwapFor]);
+  useEffect(() => {
+    if (staleSwapIds.length > 0) removeSwaps(staleSwapIds);
+  }, [staleSwapIds, removeSwaps]);
+  const canCreateDish = (plan?.meals ?? []).some((meal) => parseMealKcal(meal.notes) != null);
   const hasShoppingList = (plan?.shopping_list ?? []).some((category) => category.items.length > 0);
 
   return (
@@ -153,12 +181,46 @@ export default function NutritionScreen() {
               })}
             </ScrollView>
 
+            {canCreateDish ? (
+              <Pressable
+                onPress={() =>
+                  router.navigate({ pathname: "/(client)/dish-builder", params: { weekday: String(selectedWeekday) } })
+                }
+                className="h-12 flex-row items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-accent active:opacity-70"
+              >
+                <Ionicons name="add" size={18} color="#C9A227" />
+                <Text className="text-[15px] font-bold text-accent">{t("dishBuilder.createButton")}</Text>
+              </Pressable>
+            ) : null}
+
             {visibleMeals.length === 0 ? (
               <Text className="text-base text-muted">{t("nutrition.noMealsForDay")}</Text>
             ) : (
-              visibleMeals.map((meal, index) => (
-                <MealCard key={meal.id} meal={meal} accentColor={MEAL_COLORS[index % MEAL_COLORS.length]} />
-              ))
+              visibleMeals.map((meal, index) => {
+                const swap = validSwapFor(meal);
+                if (!swap) {
+                  return <MealCard key={meal.id} meal={meal} accentColor={MEAL_COLORS[index % MEAL_COLORS.length]} />;
+                }
+                return (
+                  <MealCard
+                    key={meal.id}
+                    meal={swapAsMeal(meal, swap, t, i18n.language)}
+                    accentColor="#3FAE6E"
+                    badge={t("dishBuilder.myDish")}
+                    footer={
+                      <View className="gap-2">
+                        <Text className="text-xs text-muted">
+                          {t("dishBuilder.totalsLine", { ...swap.totals })}
+                        </Text>
+                        <Pressable onPress={() => removeSwaps([meal.id])} className="flex-row items-center gap-1.5 self-start active:opacity-70">
+                          <Ionicons name="arrow-undo-outline" size={14} color="#9A9AA5" />
+                          <Text className="text-[13px] text-muted underline">{t("dishBuilder.undo")}</Text>
+                        </Pressable>
+                      </View>
+                    }
+                  />
+                );
+              })
             )}
           </>
         )}

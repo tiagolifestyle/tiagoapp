@@ -4,6 +4,7 @@ export * from "./habits";
 export * from "./questionnaires";
 export * from "./webPush";
 export * from "./videos";
+export * from "./dishBuilder";
 export * from "./supabase/client";
 export * from "./i18n/resources";
 

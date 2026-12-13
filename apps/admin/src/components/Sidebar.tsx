@@ -13,6 +13,7 @@ import {
   Sparkles,
   Trophy,
   PlayCircle,
+  Apple,
   LogOut,
 } from "lucide-react";
 import { disableWebPush } from "@tiagolifestyle/shared";
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
   { href: "/postpartum-content", label: "Conteúdo Pós-parto", icon: HeartPulse },
   { href: "/rewards", label: "Recompensas", icon: Gift },
   { href: "/dishes", label: "Pratos especiais", icon: UtensilsCrossed },
+  { href: "/foods", label: "Alimentos", icon: Apple },
   { href: "/mentor", label: "Mentor LifeStyle", icon: Sparkles },
   { href: "/records", label: "Recordes", icon: Trophy },
   { href: "/videos", label: "Vídeos de treino", icon: PlayCircle },

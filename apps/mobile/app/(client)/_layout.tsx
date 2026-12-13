@@ -116,6 +116,7 @@ export default function ClientLayout() {
       <Tabs.Screen name="questionnaire" options={{ href: null }} />
       <Tabs.Screen name="videos" options={{ href: null }} />
       <Tabs.Screen name="video" options={{ href: null }} />
+      <Tabs.Screen name="dish-builder" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -446,3 +446,60 @@ export interface VideoFavorite {
   video_id: string;
   created_at: string;
 }
+
+// ─── "Criar o meu prato" ──────────────────────────────────────
+
+export type FoodGroup = "protein" | "carb" | "vegetable" | "fruit" | "dairy" | "fat" | "other";
+
+// Valores por 100 g (ou 100 ml), tal como o alimento se pesa (carne, peixe, arroz, massa e batata em cru).
+export interface Food {
+  id: string;
+  name_pt: string;
+  name_es: string | null;
+  name_en: string | null;
+  food_group: FoodGroup;
+  kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  cooked_factor: number | null;
+  unit: "g" | "ml";
+  min_g: number;
+  max_g: number;
+  typical_g: number;
+  step_g: number;
+  active: boolean;
+  order_index: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MacroTotals {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+// Um ingrediente do prato do cliente (cópia do alimento no momento em que guardou).
+export interface DishItem {
+  food_id: string;
+  name_pt: string;
+  name_es: string | null;
+  name_en: string | null;
+  food_group: FoodGroup;
+  grams: number;
+  unit: "g" | "ml";
+  cooked_factor: number | null;
+}
+
+export interface MealSwap {
+  id: string;
+  client_id: string;
+  meal_id: string;
+  items: DishItem[];
+  totals: MacroTotals;
+  target: MacroTotals;
+  created_at: string;
+  updated_at: string;
+}
