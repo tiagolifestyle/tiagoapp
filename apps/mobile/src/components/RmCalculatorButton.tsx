@@ -3,6 +3,7 @@ import { View, Text, Modal, Pressable, TextInput, ScrollView } from "react-nativ
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Button } from "./Button";
+import { THEME_VARS, useTheme } from "@/context/ThemeContext";
 
 const RM_TABLE = [
   { pct: 100, reps: 1 },
@@ -17,6 +18,7 @@ const RM_TABLE = [
 
 export function RmCalculatorButton() {
   const { t } = useTranslation();
+  const { theme } = useTheme();
   const [open, setOpen] = useState(false);
   const [weight, setWeight] = useState("");
   const [reps, setReps] = useState("");
@@ -46,7 +48,7 @@ export function RmCalculatorButton() {
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={handleClose}>
-        <Pressable className="flex-1 justify-end bg-black/70" onPress={handleClose}>
+        <Pressable className="flex-1 justify-end bg-black/70" style={THEME_VARS[theme]} onPress={handleClose}>
           <Pressable className="max-h-[85%] rounded-t-3xl bg-surface p-5" onPress={() => {}}>
             <ScrollView contentContainerClassName="gap-4 pb-6">
               <Text className="text-lg font-semibold text-foreground">{t("rmCalculator.title")}</Text>

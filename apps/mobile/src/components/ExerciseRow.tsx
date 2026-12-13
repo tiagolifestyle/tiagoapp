@@ -172,7 +172,7 @@ export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [] 
         </Pressable>
 
         <Modal visible={detailsOpen} transparent animationType="fade" onRequestClose={() => setDetailsOpen(false)}>
-          <Pressable className="flex-1 justify-end bg-black/70" onPress={() => setDetailsOpen(false)}>
+          <Pressable className="flex-1 justify-end bg-black/70" style={THEME_VARS[theme]} onPress={() => setDetailsOpen(false)}>
             <Pressable className="max-h-[80%] rounded-t-3xl bg-surface p-5" onPress={() => {}}>
               <ScrollView contentContainerClassName="gap-4 pb-6">
                 <Text className="text-lg font-semibold text-foreground">{item.exercise.name}</Text>

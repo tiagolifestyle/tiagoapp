@@ -3,6 +3,7 @@ import { View, Text, Modal, Pressable, ScrollView, ActivityIndicator } from "rea
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/lib/supabase";
+import { THEME_VARS, useTheme } from "@/context/ThemeContext";
 
 interface ProgressionRow {
   orderIndex: number;
@@ -20,6 +21,7 @@ interface PlanProgressButtonProps {
 
 export function PlanProgressButton({ clientId, planId, parentPlanId, dayName, weekday }: PlanProgressButtonProps) {
   const { t } = useTranslation();
+  const { theme } = useTheme();
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [versions, setVersions] = useState<number[]>([]);
@@ -114,7 +116,7 @@ export function PlanProgressButton({ clientId, planId, parentPlanId, dayName, we
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable className="flex-1 justify-end bg-black/70" onPress={() => setOpen(false)}>
+        <Pressable className="flex-1 justify-end bg-black/70" style={THEME_VARS[theme]} onPress={() => setOpen(false)}>
           <Pressable className="max-h-[85%] rounded-t-3xl bg-surface p-5" onPress={() => {}}>
             <Text className="text-lg font-semibold text-foreground">{t("workout.progression")}</Text>
             <Text className="mb-4 mt-1 text-sm text-muted">{dayName}</Text>
