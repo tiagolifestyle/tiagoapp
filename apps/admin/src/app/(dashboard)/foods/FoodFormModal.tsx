@@ -47,6 +47,7 @@ export function FoodFormModal({ food, nextOrderIndex, onClose, onSaved }: FoodFo
   const [carbs, setCarbs] = useState(toText(food?.carbs_g));
   const [fat, setFat] = useState(toText(food?.fat_g));
   const [cookedFactor, setCookedFactor] = useState(toText(food?.cooked_factor));
+  const [isCooked, setIsCooked] = useState(food?.is_cooked ?? false);
   const [minG, setMinG] = useState(toText(food?.min_g ?? GROUP_DEFAULTS.protein.min));
   const [maxG, setMaxG] = useState(toText(food?.max_g ?? GROUP_DEFAULTS.protein.max));
   const [typicalG, setTypicalG] = useState(toText(food?.typical_g ?? GROUP_DEFAULTS.protein.typical));
@@ -92,6 +93,7 @@ export function FoodFormModal({ food, nextOrderIndex, onClose, onSaved }: FoodFo
       carbs_g: c,
       fat_g: f,
       cooked_factor: cookedFactor.trim() ? toNumber(cookedFactor) : null,
+      is_cooked: isCooked,
       min_g: Math.round(lo),
       max_g: Math.round(hi),
       typical_g: Math.round(typ),
@@ -180,6 +182,16 @@ export function FoodFormModal({ food, nextOrderIndex, onClose, onSaved }: FoodFo
             <input value={cookedFactor} onChange={(e) => setCookedFactor(e.target.value)} placeholder="Ex: frango 0,75 · arroz 2,9 · massa 2,3" className={inputClass} />
             <span className="text-xs text-muted">Serve para mostrar ao cliente &quot;≈ X g cozinhado&quot;. Deixa vazio se não se aplica.</span>
           </Field>
+
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4">
+            <input type="checkbox" checked={isCooked} onChange={(e) => setIsCooked(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#C9A227]" />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium text-foreground">Pesa-se já cozinhado</span>
+              <span className="text-xs text-muted">
+                Para as versões &quot;(cozido)&quot; / &quot;(cozinhado)&quot;: os valores são por 100 g já cozinhado e o cliente vê &quot;≈ X g em cru&quot;.
+              </span>
+            </span>
+          </label>
 
           <div className="flex flex-col gap-3 rounded-xl border border-border p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-accent">Porções que a calculadora pode usar</p>

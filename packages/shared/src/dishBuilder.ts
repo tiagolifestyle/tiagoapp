@@ -160,6 +160,7 @@ export function solveDish(foods: Food[], target: MacroTotals): SolvedDish {
       grams: rounded[i],
       unit: food.unit,
       cooked_factor: food.cooked_factor == null ? null : Number(food.cooked_factor),
+      is_cooked: Boolean(food.is_cooked),
     })),
     totals: {
       kcal: Math.round(totals.kcal),
@@ -177,7 +178,13 @@ export function pickFoodName(food: Pick<Food, "name_pt" | "name_es" | "name_en">
 }
 
 // Peso depois de cozinhado (≈, arredondado a 5 g), ou null se não se aplica.
-export function cookedGrams(item: Pick<DishItem, "grams" | "cooked_factor">): number | null {
-  if (!item.cooked_factor || item.grams <= 0) return null;
+export function cookedGrams(item: Pick<DishItem, "grams" | "cooked_factor" | "is_cooked">): number | null {
+  if (item.is_cooked || !item.cooked_factor || item.grams <= 0) return null;
   return Math.round((item.grams * item.cooked_factor) / 5) * 5;
+}
+
+// Para as versões "cozinhado/cozido": quanto pesava em cru (≈, arredondado a 5 g), ou null.
+export function rawGrams(item: Pick<DishItem, "grams" | "cooked_factor" | "is_cooked">): number | null {
+  if (!item.is_cooked || !item.cooked_factor || item.grams <= 0) return null;
+  return Math.round(item.grams / item.cooked_factor / 5) * 5;
 }

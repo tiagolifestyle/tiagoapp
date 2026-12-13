@@ -398,6 +398,7 @@
     "undo": "Voltar ao prato do plano",
     "cooked": "≈{{grams}}g cozinhado",
     "boiled": "≈{{grams}}g cozido",
+    "raw": "≈{{grams}}g em cru",
     "issuesTitle": "Este prato não bate certo com a meta:",
     "issue_protein_low": "Falta proteína — junta frango, peixe, ovos, atum…",
     "issue_protein_high": "Proteína a mais — tira ou troca um alimento rico em proteína.",

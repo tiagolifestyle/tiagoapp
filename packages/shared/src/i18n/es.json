@@ -398,6 +398,7 @@
     "undo": "Volver al plato del plan",
     "cooked": "≈{{grams}}g cocinado",
     "boiled": "≈{{grams}}g cocido",
+    "raw": "≈{{grams}}g en crudo",
     "issuesTitle": "Este plato no cuadra con el objetivo:",
     "issue_protein_low": "Falta proteína — añade pollo, pescado, huevos, atún…",
     "issue_protein_high": "Demasiada proteína — quita o cambia un alimento rico en proteína.",

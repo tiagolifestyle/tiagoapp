@@ -1,9 +1,11 @@
 import type { TFunction } from "i18next";
-import { cookedGrams, pickFoodName, type DishItem, type MealSwap } from "@tiagolifestyle/shared";
+import { cookedGrams, pickFoodName, rawGrams, type DishItem, type MealSwap } from "@tiagolifestyle/shared";
 import type { PlanMeal } from "@/hooks/useNutritionPlan";
 
-// "≈95g cozinhado" (carne/peixe) ou "≈335g cozido" (arroz, massa…), ou null.
+// "≈95g cozinhado" (carne/peixe) ou "≈335g cozido" (arroz, massa…); nas versões cozinhadas "≈115g em cru"; ou null.
 export function cookedNote(item: DishItem, t: TFunction): string | null {
+  const raw = rawGrams(item);
+  if (raw != null) return t("dishBuilder.raw", { grams: raw });
   const grams = cookedGrams(item);
   if (grams == null) return null;
   return t(item.food_group === "protein" ? "dishBuilder.cooked" : "dishBuilder.boiled", { grams });

@@ -463,6 +463,8 @@ export interface Food {
   carbs_g: number;
   fat_g: number;
   cooked_factor: number | null;
+  // true = versão "cozinhado/cozido": pesa-se já cozinhado (cooked_factor continua a ser cozinhado ÷ cru).
+  is_cooked: boolean;
   unit: "g" | "ml";
   min_g: number;
   max_g: number;
@@ -491,6 +493,7 @@ export interface DishItem {
   grams: number;
   unit: "g" | "ml";
   cooked_factor: number | null;
+  is_cooked?: boolean;
 }
 
 export interface MealSwap {

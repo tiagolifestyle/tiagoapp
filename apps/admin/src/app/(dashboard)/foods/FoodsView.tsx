@@ -105,6 +105,7 @@ export function FoodsView({ initialFoods }: { initialFoods: Food[] }) {
               </p>
             </div>
             <span className="rounded-full bg-surface-elevated px-2.5 py-1 text-xs text-muted">{GROUP_LABELS[food.food_group]}</span>
+            {food.is_cooked && <span className="rounded-full bg-surface-elevated px-2.5 py-1 text-xs text-accent">Cozinhado</span>}
             <span className="text-xs text-foreground">
               {n(food.kcal)} kcal · P {n(food.protein_g)} · HC {n(food.carbs_g)} · G {n(food.fat_g)}
               <span className="text-muted"> / 100 {food.unit}</span>

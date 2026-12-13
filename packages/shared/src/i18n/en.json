@@ -398,6 +398,7 @@
     "undo": "Back to the plan's meal",
     "cooked": "≈{{grams}}g cooked",
     "boiled": "≈{{grams}}g cooked",
+    "raw": "≈{{grams}}g raw",
     "issuesTitle": "This dish doesn't match the target:",
     "issue_protein_low": "Not enough protein — add chicken, fish, eggs, tuna…",
     "issue_protein_high": "Too much protein — remove or swap a protein-rich food.",

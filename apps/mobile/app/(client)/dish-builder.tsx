@@ -92,6 +92,7 @@ export default function DishBuilderScreen() {
       .select("*")
       .eq("active", true)
       .order("order_index", { ascending: true })
+      .order("is_cooked", { ascending: true })
       .then(({ data }) => setFoods((data ?? []) as Food[]));
   }, []);
 
