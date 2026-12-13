@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, ScrollView, Pressable, TextInput, ActivityIndicator } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -11,26 +11,18 @@ import {
   solveDish,
   videoSearchKey,
   type Food,
-  type FoodGroup,
   type MacroTotals,
+  type ScannedFood,
   type SolvedDish,
 } from "@tiagolifestyle/shared";
 import { useAuth } from "@/context/AuthContext";
 import { useNutritionPlan, type PlanMeal } from "@/hooks/useNutritionPlan";
 import { supabase } from "@/lib/supabase";
 import { cookedNote } from "@/lib/dishDisplay";
+import { BarcodeScannerModal, GROUP_EMOJI } from "@/components/BarcodeScannerModal";
 
 // Ordem de exibição Segunda→Domingo (valores de Date.getDay(), 0=Domingo).
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
-const GROUP_EMOJI: Record<FoodGroup, string> = {
-  protein: "🍗",
-  carb: "🍚",
-  vegetable: "🥦",
-  fruit: "🍎",
-  dairy: "🥛",
-  fat: "🫒",
-  other: "🍯",
-};
 const OK_COLOR = "#3FAE6E";
 const WARN_COLOR = "#D9A441";
 
@@ -85,6 +77,8 @@ export default function DishBuilderScreen() {
   const [resultDay, setResultDay] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const searchRef = useRef<TextInput>(null);
 
   useEffect(() => {
     supabase
@@ -105,6 +99,7 @@ export default function DishBuilderScreen() {
       setQuery("");
       setResults(null);
       setSaveError(false);
+      setScannerOpen(false);
     }, [weekdayParam])
   );
 
@@ -322,22 +317,32 @@ export default function DishBuilderScreen() {
         </View>
 
         <SectionLabel>{t("dishBuilder.stepIngredients")}</SectionLabel>
-        <View className="h-12 flex-row items-center gap-2.5 rounded-2xl border border-border bg-surface-elevated px-3.5">
-          <Ionicons name="search" size={18} color="#6B6B76" />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t("dishBuilder.searchFood")}
-            placeholderTextColor="#6B6B76"
-            className="h-full flex-1 text-base text-foreground"
-            style={{ outlineStyle: "none" } as object}
-            autoCorrect={false}
-          />
-          {query ? (
-            <Pressable onPress={() => setQuery("")} hitSlop={8}>
-              <Ionicons name="close-circle" size={18} color="#6B6B76" />
-            </Pressable>
-          ) : null}
+        <View className="flex-row gap-2">
+          <View className="h-12 flex-1 flex-row items-center gap-2.5 rounded-2xl border border-border bg-surface-elevated px-3.5">
+            <Ionicons name="search" size={18} color="#6B6B76" />
+            <TextInput
+              ref={searchRef}
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t("dishBuilder.searchFood")}
+              placeholderTextColor="#6B6B76"
+              className="h-full flex-1 text-base text-foreground"
+              style={{ outlineStyle: "none" } as object}
+              autoCorrect={false}
+            />
+            {query ? (
+              <Pressable onPress={() => setQuery("")} hitSlop={8}>
+                <Ionicons name="close-circle" size={18} color="#6B6B76" />
+              </Pressable>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => setScannerOpen(true)}
+            accessibilityLabel={t("dishBuilder.scanTitle")}
+            className="h-12 w-12 items-center justify-center rounded-2xl border-[1.5px] border-accent bg-surface-elevated active:opacity-70"
+          >
+            <Text style={{ fontSize: 20 }}>📷</Text>
+          </Pressable>
         </View>
 
         {searchKey ? (
@@ -368,21 +373,48 @@ export default function DishBuilderScreen() {
           <Text className="text-[13px] text-muted">{t("dishBuilder.ingredientsHint")}</Text>
         ) : null}
 
-        {selected.map((food) => (
-          <View key={food.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-3 py-2.5">
-            <View className="h-9 w-9 items-center justify-center rounded-xl bg-surface-elevated">
-              <Text className="text-lg">{GROUP_EMOJI[food.food_group]}</Text>
+        {selected.map((food) => {
+          const scanned = "barcode" in food ? (food as ScannedFood) : null;
+          return (
+            <View key={food.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-3 py-2.5">
+              <View className="h-9 w-9 items-center justify-center rounded-xl bg-surface-elevated">
+                <Text className="text-lg">{GROUP_EMOJI[food.food_group]}</Text>
+              </View>
+              <View className="flex-1">
+                <View className="flex-row flex-wrap items-center gap-x-1">
+                  <Text className="text-sm font-semibold text-foreground">{pickFoodName(food, locale)}</Text>
+                  {scanned ? (
+                    <View className="rounded-full border px-1.5" style={{ borderColor: "rgba(201,162,39,0.5)" }}>
+                      <Text className="text-[10px] font-bold text-accent">📷{scanned.brand ? ` ${scanned.brand}` : ""}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text className="text-[11px] text-muted">
+                  {t(`dishBuilder.group_${food.food_group}`)}
+                  {scanned ? ` · ${t("dishBuilder.scanBadge")}` : ""}
+                </Text>
+              </View>
+              <Pressable onPress={() => setSelected((prev) => prev.filter((item) => item.id !== food.id))} hitSlop={8}>
+                <Ionicons name="close" size={18} color="#9A9AA5" />
+              </Pressable>
             </View>
-            <View className="flex-1">
-              <Text className="text-sm font-semibold text-foreground">{pickFoodName(food, locale)}</Text>
-              <Text className="text-[11px] text-muted">{t(`dishBuilder.group_${food.food_group}`)}</Text>
-            </View>
-            <Pressable onPress={() => setSelected((prev) => prev.filter((item) => item.id !== food.id))} hitSlop={8}>
-              <Ionicons name="close" size={18} color="#9A9AA5" />
-            </Pressable>
-          </View>
-        ))}
+          );
+        })}
       </ScrollView>
+
+      <BarcodeScannerModal
+        visible={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onAdd={(food) => {
+          setSelected((prev) => (prev.some((item) => item.id === food.id) ? prev : [...prev, food]));
+          setScannerOpen(false);
+        }}
+        onSearchList={() => {
+          setScannerOpen(false);
+          setQuery("");
+          setTimeout(() => searchRef.current?.focus(), 600);
+        }}
+      />
 
       <View className="absolute bottom-5 left-5 right-5">
         <Pressable

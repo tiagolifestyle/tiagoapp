@@ -494,6 +494,9 @@ export interface DishItem {
   unit: "g" | "ml";
   cooked_factor: number | null;
   is_cooked?: boolean;
+  // Produto lido pelo código de barras (fica só no prato do cliente).
+  barcode?: string;
+  brand?: string | null;
 }
 
 export interface MealSwap {

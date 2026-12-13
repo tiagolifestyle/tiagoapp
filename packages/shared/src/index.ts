@@ -5,6 +5,7 @@ export * from "./questionnaires";
 export * from "./webPush";
 export * from "./videos";
 export * from "./dishBuilder";
+export * from "./openFoodFacts";
 export * from "./supabase/client";
 export * from "./i18n/resources";
 

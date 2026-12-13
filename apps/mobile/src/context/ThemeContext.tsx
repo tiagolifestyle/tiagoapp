@@ -10,7 +10,8 @@ export const THEME_STORAGE_KEY = "tiagolifestyle.theme";
 
 // A cor de destaque (dourado) e as cores semânticas mantêm-se iguais nos
 // dois temas — só o fundo, as superfícies, a borda e o texto invertem.
-const THEME_VARS = {
+// Exportado para as janelas (Modal), que na web ficam fora desta View e precisam das cores do tema.
+export const THEME_VARS = {
   dark: vars({
     "--color-background": "#0B0B0F",
     "--color-surface": "#16161D",

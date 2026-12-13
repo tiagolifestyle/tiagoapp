@@ -161,6 +161,7 @@ export function solveDish(foods: Food[], target: MacroTotals): SolvedDish {
       unit: food.unit,
       cooked_factor: food.cooked_factor == null ? null : Number(food.cooked_factor),
       is_cooked: Boolean(food.is_cooked),
+      ...("barcode" in food && typeof food.barcode === "string" ? { barcode: food.barcode, brand: "brand" in food ? (food.brand as string | null) : null } : {}),
     })),
     totals: {
       kcal: Math.round(totals.kcal),
