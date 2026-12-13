@@ -352,6 +352,26 @@
     "button": "Renovar",
     "whatsapp": "¡Hola Tiago, quiero renovar mi plan!"
   },
+  "videos": {
+    "title": "Vídeos de entrenamiento",
+    "count_one": "1 vídeo",
+    "count_other": "{{count}} vídeos",
+    "search": "Buscar vídeo…",
+    "all": "Todos",
+    "favorites": "Favoritos",
+    "other": "Otros",
+    "noResults": "No se ha encontrado ningún vídeo.",
+    "noFavorites": "Aún no tienes favoritos. Toca el ♡ de un vídeo para guardarlo aquí.",
+    "addFavorite": "Añadir a favoritos",
+    "inFavorites": "En favoritos",
+    "moreFrom": "Más de {{category}}",
+    "minutes": "{{count}} min",
+    "notFound": "Este vídeo ya no está disponible.",
+    "watchOnYoutube": "Ver en YouTube",
+    "level_beginner": "Principiante",
+    "level_intermediate": "Intermedio",
+    "level_advanced": "Avanzado"
+  },
   "admin": {
     "dashboardTitle": "Resumen general",
     "totalClients": "Total de clientes",

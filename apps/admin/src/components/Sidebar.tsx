@@ -12,6 +12,7 @@ import {
   UtensilsCrossed,
   Sparkles,
   Trophy,
+  PlayCircle,
   LogOut,
 } from "lucide-react";
 import { disableWebPush } from "@tiagolifestyle/shared";
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { href: "/dishes", label: "Pratos especiais", icon: UtensilsCrossed },
   { href: "/mentor", label: "Mentor LifeStyle", icon: Sparkles },
   { href: "/records", label: "Recordes", icon: Trophy },
+  { href: "/videos", label: "Vídeos de treino", icon: PlayCircle },
 ];
 
 export function Sidebar({ coachName }: { coachName: string }) {

@@ -352,6 +352,26 @@
     "button": "Renew",
     "whatsapp": "Hi Tiago, I'd like to renew my plan!"
   },
+  "videos": {
+    "title": "Workout videos",
+    "count_one": "1 video",
+    "count_other": "{{count}} videos",
+    "search": "Search videos…",
+    "all": "All",
+    "favorites": "Favorites",
+    "other": "Other",
+    "noResults": "No videos found.",
+    "noFavorites": "No favorites yet. Tap the ♡ on a video to save it here.",
+    "addFavorite": "Add to favorites",
+    "inFavorites": "In favorites",
+    "moreFrom": "More from {{category}}",
+    "minutes": "{{count}} min",
+    "notFound": "This video is no longer available.",
+    "watchOnYoutube": "Watch on YouTube",
+    "level_beginner": "Beginner",
+    "level_intermediate": "Intermediate",
+    "level_advanced": "Advanced"
+  },
   "admin": {
     "dashboardTitle": "Overview",
     "totalClients": "Total clients",

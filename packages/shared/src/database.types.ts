@@ -407,3 +407,42 @@ export interface ClientBadge {
   earned_at: string;
   meta: Record<string, unknown>;
 }
+
+// ─── Vídeos de treino (YouTube não listado) ───────────────────
+
+export type VideoLevel = "beginner" | "intermediate" | "advanced";
+
+export interface VideoCategory {
+  id: string;
+  name_pt: string;
+  name_es: string | null;
+  name_en: string | null;
+  color: string;
+  order_index: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TrainingVideo {
+  id: string;
+  category_id: string | null;
+  youtube_id: string;
+  title_pt: string;
+  title_es: string | null;
+  title_en: string | null;
+  description_pt: string | null;
+  description_es: string | null;
+  description_en: string | null;
+  level: VideoLevel | null;
+  duration_seconds: number | null;
+  order_index: number;
+  published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VideoFavorite {
+  client_id: string;
+  video_id: string;
+  created_at: string;
+}

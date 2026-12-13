@@ -11,6 +11,7 @@ import { ExerciseRow } from "@/components/ExerciseRow";
 import { RmCalculatorButton } from "@/components/RmCalculatorButton";
 import { PlanProgressButton } from "@/components/PlanProgressButton";
 import { Button } from "@/components/Button";
+import { VideosBar } from "@/components/VideosBar";
 
 // Ordem de exibição Segunda→Domingo; os valores são o índice de Date.getDay() (0=Domingo).
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -69,6 +70,8 @@ export default function WorkoutScreen() {
             </View>
           ) : null}
         </View>
+
+        <VideosBar />
 
         {!plan && !isLoading && <Text className="text-base text-muted">{t("dashboard.noWorkoutToday")}</Text>}
 
