@@ -6,12 +6,19 @@ import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { PhotoAngle } from "@tiagolifestyle/shared";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { useProgress, type ProgressPhotoWithUrl } from "@/hooks/useProgress";
 import { Card } from "@/components/Card";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 
 const screenWidth = Dimensions.get("window").width;
+
+// Cores do gráfico do peso: no tema escuro ficam exatamente como eram; no claro seguem o cartão.
+const WEIGHT_CHART_COLORS = {
+  dark: { background: "#16161D", label: "#9A9AA5" },
+  light: { background: "#EFEFEA", label: "#6B6B76" },
+} as const;
 
 const BMI_MIN = 15;
 const BMI_MAX = 40;
@@ -42,8 +49,11 @@ const MEASUREMENT_FIELDS: { key: string; labelKey: string }[] = [
 export default function ProgressScreen() {
   const { t } = useTranslation();
   const { profile } = useAuth();
+  const { theme } = useTheme();
+  const chartColors = WEIGHT_CHART_COLORS[theme];
   const { metrics, photos, heightCm, isLoading, refresh, logWeight, logMeasurements, uploadPhoto } = useProgress(profile?.id);
   const [activeTab, setActiveTab] = useState<ProgressTabKey>("weight");
+  const [chartWidth, setChartWidth] = useState(0);
 
   const [weightInput, setWeightInput] = useState("");
   const [savingWeight, setSavingWeight] = useState(false);
@@ -186,26 +196,33 @@ export default function ProgressScreen() {
 
             {weighed.length >= 2 && (
               <Card>
-                <LineChart
-                  data={{
-                    labels: weighed.slice(-6).map((metric) => metric.recorded_at.slice(5)),
-                    datasets: [{ data: weighed.slice(-6).map((metric) => metric.weight_kg ?? 0) }],
+                <View
+                  onLayout={(event) => {
+                    const width = Math.floor(event.nativeEvent.layout.width);
+                    if (width > 0 && width !== chartWidth) setChartWidth(width);
                   }}
-                  width={screenWidth - 72}
-                  height={180}
-                  withInnerLines={false}
-                  chartConfig={{
-                    backgroundColor: "#16161D",
-                    backgroundGradientFrom: "#16161D",
-                    backgroundGradientTo: "#16161D",
-                    decimalPlaces: 1,
-                    color: () => "#C9A227",
-                    labelColor: () => "#9A9AA5",
-                    propsForDots: { r: "3" },
-                  }}
-                  bezier
-                  style={{ borderRadius: 16 }}
-                />
+                >
+                  <LineChart
+                    data={{
+                      labels: weighed.slice(-6).map((metric) => metric.recorded_at.slice(5)),
+                      datasets: [{ data: weighed.slice(-6).map((metric) => metric.weight_kg ?? 0) }],
+                    }}
+                    width={chartWidth > 0 ? chartWidth : screenWidth - 82}
+                    height={180}
+                    withInnerLines={false}
+                    chartConfig={{
+                      backgroundColor: chartColors.background,
+                      backgroundGradientFrom: chartColors.background,
+                      backgroundGradientTo: chartColors.background,
+                      decimalPlaces: 1,
+                      color: () => "#C9A227",
+                      labelColor: () => chartColors.label,
+                      propsForDots: { r: "3" },
+                    }}
+                    bezier
+                    style={{ borderRadius: 16 }}
+                  />
+                </View>
               </Card>
             )}
 
