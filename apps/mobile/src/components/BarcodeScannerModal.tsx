@@ -3,7 +3,7 @@ import { View, Text, Pressable, Modal, TextInput, Image, ActivityIndicator, useW
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { cleanBarcode, isValidBarcode, pickFoodName, type FoodGroup, type ScannedFood } from "@tiagolifestyle/shared";
+import { cleanBarcode, foodEmoji, isValidBarcode, pickFoodName, type ScannedFood } from "@tiagolifestyle/shared";
 import { BarcodeCamera } from "@/components/BarcodeCamera";
 import { THEME_VARS, useTheme } from "@/context/ThemeContext";
 import { lookupBarcode } from "@/lib/openFoodFacts";
@@ -12,16 +12,6 @@ const GOLD = "#C9A227";
 const OK_COLOR = "#3FAE6E";
 const WARN_COLOR = "#D9A441";
 const RED_LINE = "#E8384F";
-
-export const GROUP_EMOJI: Record<FoodGroup, string> = {
-  protein: "🍗",
-  carb: "🍚",
-  vegetable: "🥦",
-  fruit: "🍎",
-  dairy: "🥛",
-  fat: "🫒",
-  other: "🍯",
-};
 
 type Mode = "camera" | "manual" | "loading" | "found" | "not_found" | "no_values" | "error";
 
@@ -242,7 +232,7 @@ export function BarcodeScannerModal({ visible, onClose, onAdd, onSearchList }: P
                         onError={() => setImageFailed(true)}
                       />
                     ) : (
-                      <Text style={{ fontSize: 30 }}>{GROUP_EMOJI[product.food_group]}</Text>
+                      <Text style={{ fontSize: 30 }}>{foodEmoji(product)}</Text>
                     )}
                   </View>
                   <View className="flex-1">

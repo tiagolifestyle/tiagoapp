@@ -24,6 +24,8 @@ export interface ScannedFood extends Food {
   barcode: string;
   brand: string | null;
   image_url: string | null;
+  // Ícone pelas categorias da Open Food Facts (ex.: peixe 🐟); null = escolhido pelo nome.
+  emoji: string | null;
 }
 
 export type ScannedProductResult = { status: "ok"; food: ScannedFood } | { status: "not_found" } | { status: "no_values" };
@@ -102,6 +104,33 @@ export function detectFoodGroup(tags: string[], macros: { kcal: number; protein:
   if (carbShare >= 0.5 || hasAny(tags, CARBS)) return "carb";
   if (hasAny(tags, FATS)) return "fat";
   return "other";
+}
+
+const CATEGORY_EMOJI: [string[], string][] = [
+  [["en:shrimps", "en:prawns", "en:crustaceans"], "🦐"],
+  [["en:fishes", "en:fatty-fishes", "en:lean-fishes", "en:tunas", "en:canned-fishes", "en:salmons", "en:smoked-fishes"], "🐟"],
+  [["en:seafood"], "🦐"],
+  [["en:eggs"], "🥚"],
+  [["en:sausages"], "🌭"],
+  [["en:hams"], "🍖"],
+  [["en:poultries", "en:chickens", "en:turkeys"], "🍗"],
+  [["en:meats"], "🥩"],
+  [["en:cheeses"], "🧀"],
+  [["en:milks", "en:milk-substitutes", "en:yogurts", "en:fermented-milk-products"], "🥛"],
+  [["en:breads"], "🍞"],
+  [["en:pastas"], "🍝"],
+  [["en:rices"], "🍚"],
+  [["en:breakfast-cereals"], "🥣"],
+  [["en:chocolates", "en:chocolate-spreads"], "🍫"],
+  [["en:nuts", "en:nut-butters", "en:peanut-butters"], "🥜"],
+  [["en:olive-oils", "en:vegetable-oils"], "🫒"],
+  [["en:coffees"], "☕"],
+  [["en:beverages"], "🥤"],
+];
+
+function categoryEmoji(tags: string[]): string | null {
+  for (const [list, emoji] of CATEGORY_EMOJI) if (hasAny(tags, list)) return emoji;
+  return null;
 }
 
 function numberOrNull(value: unknown): number | null {
@@ -184,6 +213,7 @@ export function parseOpenFoodFactsProduct(code: string, response: OpenFoodFactsR
       barcode: code,
       brand,
       image_url: cleanText(product.image_front_small_url),
+      emoji: categoryEmoji(tags),
     },
   };
 }

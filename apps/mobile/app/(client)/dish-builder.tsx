@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import {
+  foodEmoji,
   mealTarget,
   parseMealKcal,
   pickFoodName,
@@ -19,7 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useNutritionPlan, type PlanMeal } from "@/hooks/useNutritionPlan";
 import { supabase } from "@/lib/supabase";
 import { cookedNote } from "@/lib/dishDisplay";
-import { BarcodeScannerModal, GROUP_EMOJI } from "@/components/BarcodeScannerModal";
+import { BarcodeScannerModal } from "@/components/BarcodeScannerModal";
 
 // Ordem de exibição Segunda→Domingo (valores de Date.getDay(), 0=Domingo).
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -359,7 +360,7 @@ export default function DishBuilderScreen() {
                   }}
                   className="flex-row items-center gap-3 border-b border-border bg-surface px-3 py-2.5 active:opacity-70"
                 >
-                  <Text className="text-lg">{GROUP_EMOJI[food.food_group]}</Text>
+                  <Text className="text-lg">{foodEmoji(food)}</Text>
                   <View className="flex-1">
                     <Text className="text-sm text-foreground">{pickFoodName(food, locale)}</Text>
                     <Text className="text-[11px] text-muted">{t(`dishBuilder.group_${food.food_group}`)}</Text>
@@ -378,7 +379,7 @@ export default function DishBuilderScreen() {
           return (
             <View key={food.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-3 py-2.5">
               <View className="h-9 w-9 items-center justify-center rounded-xl bg-surface-elevated">
-                <Text className="text-lg">{GROUP_EMOJI[food.food_group]}</Text>
+                <Text className="text-lg">{foodEmoji(food)}</Text>
               </View>
               <View className="flex-1">
                 <View className="flex-row flex-wrap items-center gap-x-1">
