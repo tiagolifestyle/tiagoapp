@@ -390,6 +390,8 @@
     "resultTitle": "My dish · {{meal}}",
     "dayTarget": "{{day}} · meal target: {{kcal}} kcal",
     "target": "target {{value}}",
+    "targetLabel": "target",
+    "carbsShort": "Carbs",
     "save": "OK, save my dish",
     "saveError": "Couldn't save. Please try again.",
     "perDayNote": "Grams are adjusted to each day's target, so everything adds up by the end of the day.",

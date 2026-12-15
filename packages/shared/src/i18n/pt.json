@@ -390,6 +390,8 @@
     "resultTitle": "O meu prato · {{meal}}",
     "dayTarget": "{{day}} · meta da refeição: {{kcal}} kcal",
     "target": "meta {{value}}",
+    "targetLabel": "meta",
+    "carbsShort": "Hidratos",
     "save": "OK, guardar o meu prato",
     "saveError": "Não foi possível guardar. Tenta outra vez.",
     "perDayNote": "Os gramas são ajustados à meta de cada dia, para no fim do dia bater tudo certo.",

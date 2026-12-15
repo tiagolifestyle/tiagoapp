@@ -323,7 +323,7 @@ export default function DishBuilderScreen() {
     const tiles: { key: keyof MacroTotals; label: string; unit: string }[] = [
       { key: "kcal", label: "kcal", unit: "" },
       { key: "protein", label: t("nutrition.protein"), unit: "g" },
-      { key: "carbs", label: t("nutrition.carbs"), unit: "g" },
+      { key: "carbs", label: t("dishBuilder.carbsShort"), unit: "g" },
       { key: "fat", label: t("nutrition.fat"), unit: "g" },
     ];
     const gramsNow = isCustom ? custom : new Map(current.solved.items.map((item) => [item.food_id, item.grams]));
@@ -424,16 +424,23 @@ export default function DishBuilderScreen() {
                     <Text className="text-[10px] text-muted" numberOfLines={1}>
                       {tile.label}
                     </Text>
-                    {isCustom ? (
-                      <Text className="mt-0.5 text-[10px] text-muted" numberOfLines={1}>
-                        {t("dishBuilder.target", { value: Math.round(current.target[tile.key]) })}
-                      </Text>
-                    ) : (
-                      <Text className="mt-0.5 text-[10px] font-bold" style={{ color: ok ? OK_COLOR : WARN_COLOR }} numberOfLines={1}>
-                        {ok ? "✓ " : "⚠ "}
-                        {t("dishBuilder.target", { value: Math.round(current.target[tile.key]) })}
-                      </Text>
-                    )}
+                    {/* "objetivo" numa linha e o número noutra, para não ficar cortado em ecrãs estreitos. */}
+                    <Text
+                      className={`mt-0.5 text-[10px] ${isCustom ? "text-muted" : "font-bold"}`}
+                      style={isCustom ? undefined : { color: ok ? OK_COLOR : WARN_COLOR }}
+                      numberOfLines={1}
+                    >
+                      {isCustom ? "" : ok ? "✓ " : "⚠ "}
+                      {t("dishBuilder.targetLabel")}
+                    </Text>
+                    <Text
+                      className={`text-[10px] ${isCustom ? "text-muted" : "font-bold"}`}
+                      style={isCustom ? undefined : { color: ok ? OK_COLOR : WARN_COLOR }}
+                      numberOfLines={1}
+                    >
+                      {Math.round(current.target[tile.key])}
+                      {tile.unit}
+                    </Text>
                   </View>
                 );
               })}
