@@ -84,6 +84,22 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
+// Um ingrediente do prato com a quantidade escolhida (cópia do alimento no momento em que se guarda).
+export function dishItem(food: Food, grams: number): DishItem {
+  return {
+    food_id: food.id,
+    name_pt: food.name_pt,
+    name_es: food.name_es,
+    name_en: food.name_en,
+    food_group: food.food_group,
+    grams,
+    unit: food.unit,
+    cooked_factor: food.cooked_factor == null ? null : Number(food.cooked_factor),
+    is_cooked: Boolean(food.is_cooked),
+    ...("barcode" in food && typeof food.barcode === "string" ? { barcode: food.barcode, brand: "brand" in food ? (food.brand as string | null) : null } : {}),
+  };
+}
+
 // Calcula os gramas (arredondados ao passo de cada alimento) e diz o que ficou longe da meta.
 export function solveDish(foods: Food[], target: MacroTotals): SolvedDish {
   const n = foods.length;
@@ -151,18 +167,7 @@ export function solveDish(foods: Food[], target: MacroTotals): SolvedDish {
   }
 
   return {
-    items: foods.map((food, i) => ({
-      food_id: food.id,
-      name_pt: food.name_pt,
-      name_es: food.name_es,
-      name_en: food.name_en,
-      food_group: food.food_group,
-      grams: rounded[i],
-      unit: food.unit,
-      cooked_factor: food.cooked_factor == null ? null : Number(food.cooked_factor),
-      is_cooked: Boolean(food.is_cooked),
-      ...("barcode" in food && typeof food.barcode === "string" ? { barcode: food.barcode, brand: "brand" in food ? (food.brand as string | null) : null } : {}),
-    })),
+    items: foods.map((food, i) => dishItem(food, rounded[i])),
     totals: {
       kcal: Math.round(totals.kcal),
       protein: Math.round(totals.protein),

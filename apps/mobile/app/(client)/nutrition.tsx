@@ -11,7 +11,8 @@ import { supabase } from "@/lib/supabase";
 import { StatTile } from "@/components/StatTile";
 import { MealCard } from "@/components/MealCard";
 import { useMealSwaps } from "@/hooks/useMealSwaps";
-import { swapAsMeal } from "@/lib/dishDisplay";
+import { useMealAdjustments } from "@/hooks/useMealAdjustments";
+import { adjustedMeal, adjustmentFits, swapAsMeal } from "@/lib/dishDisplay";
 import { mealTarget, parseMealKcal, sameTarget } from "@tiagolifestyle/shared";
 
 // Ordem de exibição Segunda→Domingo; os valores são o índice de Date.getDay() (0=Domingo).
@@ -25,6 +26,7 @@ export default function NutritionScreen() {
   const { profile } = useAuth();
   const { plan, isLoading, refresh } = useNutritionPlan(profile?.id);
   const { swaps, refresh: refreshSwaps, removeSwaps } = useMealSwaps(profile?.id);
+  const { adjustments, refresh: refreshAdjustments, removeAdjustments } = useMealAdjustments(profile?.id);
   const { locked: dishesLocked, pointsRequired: dishesPointsRequired, refresh: refreshDishesAccess } = useDishesAccess(
     profile?.id
   );
@@ -34,7 +36,8 @@ export default function NutritionScreen() {
     useCallback(() => {
       refreshDishesAccess();
       refreshSwaps();
-    }, [refreshDishesAccess, refreshSwaps])
+      refreshAdjustments();
+    }, [refreshDishesAccess, refreshSwaps, refreshAdjustments])
   );
   const weekdayLabels = t("workout.weekdaysShort", { returnObjects: true }) as string[];
   const [selectedWeekday, setSelectedWeekday] = useState(() => new Date().getDay());
@@ -84,6 +87,17 @@ export default function NutritionScreen() {
   useEffect(() => {
     if (staleSwapIds.length > 0) removeSwaps(staleSwapIds);
   }, [staleSwapIds, removeSwaps]);
+  // Ajuste aceite noutra refeição: só vale enquanto o prato que o causou estiver ativo e o plano não mudou.
+  const validAdjustmentFor = useCallback(
+    (meal: PlanMeal) => {
+      const adjustment = adjustments.get(meal.id);
+      if (!adjustment || !plan) return null;
+      const source = plan.meals.find((item) => item.id === adjustment.source_meal_id);
+      if (!source || !validSwapFor(source) || !adjustmentFits(meal, adjustment)) return null;
+      return { adjustment, source };
+    },
+    [adjustments, plan, validSwapFor]
+  );
   const canCreateDish = (plan?.meals ?? []).some((meal) => parseMealKcal(meal.notes) != null);
   const hasShoppingList = (plan?.shopping_list ?? []).some((category) => category.items.length > 0);
 
@@ -198,6 +212,29 @@ export default function NutritionScreen() {
             ) : (
               visibleMeals.map((meal, index) => {
                 const swap = validSwapFor(meal);
+                const adjusted = swap ? null : validAdjustmentFor(meal);
+                if (adjusted) {
+                  return (
+                    <MealCard
+                      key={meal.id}
+                      meal={adjustedMeal(meal, adjusted.adjustment, t)}
+                      accentColor={MEAL_COLORS[index % MEAL_COLORS.length]}
+                      badge={t("dishBuilder.adjusted")}
+                      footer={
+                        <View className="gap-2">
+                          <Text className="text-xs text-muted">{t("dishBuilder.adjustedBecause", { meal: adjusted.source.name })}</Text>
+                          <Pressable
+                            onPress={() => removeAdjustments([meal.id])}
+                            className="flex-row items-center gap-1.5 self-start active:opacity-70"
+                          >
+                            <Ionicons name="arrow-undo-outline" size={14} color="#9A9AA5" />
+                            <Text className="text-[13px] text-muted underline">{t("dishBuilder.undoAdjust")}</Text>
+                          </Pressable>
+                        </View>
+                      }
+                    />
+                  );
+                }
                 if (!swap) {
                   return <MealCard key={meal.id} meal={meal} accentColor={MEAL_COLORS[index % MEAL_COLORS.length]} />;
                 }
@@ -212,7 +249,13 @@ export default function NutritionScreen() {
                         <Text className="text-xs text-muted">
                           {t("dishBuilder.totalsLine", { ...swap.totals })}
                         </Text>
-                        <Pressable onPress={() => removeSwaps([meal.id])} className="flex-row items-center gap-1.5 self-start active:opacity-70">
+                        <Pressable
+                          onPress={() => {
+                            removeSwaps([meal.id]);
+                            refreshAdjustments();
+                          }}
+                          className="flex-row items-center gap-1.5 self-start active:opacity-70"
+                        >
                           <Ionicons name="arrow-undo-outline" size={14} color="#9A9AA5" />
                           <Text className="text-[13px] text-muted underline">{t("dishBuilder.undo")}</Text>
                         </Pressable>

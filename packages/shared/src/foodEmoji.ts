@@ -14,8 +14,11 @@ export const FOOD_GROUP_EMOJI: Record<FoodGroup, string> = {
 };
 
 const RULES: [RegExp, string][] = [
+  // Hambúrguer: pão e hambúrguer vegetal antes da carne e do pão
+  [/\b(pao|pan) de hamburg|burger bun/, "🍔"],
+  [/hamburguer vegetal|hamburguesa vegetal|plant-based burger|veggie burger/, "🌱"],
   // Molhos antes de tomate
-  [/ketchup|\bmolho|\bsalsa\b|tomate frito|tomato sauce/, "🥫"],
+  [/ketchup|\bmolho|\bsalsa\b|tomate frito|tomato sauce|mostarda|mostaza|mustard|maionese|mayonesa|mayonnaise/, "🥫"],
   // Marisco e peixe
   [/camara|gamba|langostino|shrimp|prawn|marisco|seafood/, "🦐"],
   [/salmao|salmon|pescada|merluza|\bhake|bacalhau|bacalao|\bcod\b|\batum|\batun|\btuna|peixe|pescado|\bfish|sardinh|sardina|sardine|dourada|dorada|robalo|lubina|\btruta|trucha|trout|cavala|caballa|mackerel|linguado|lenguado|\bpanga|tilapia|anchova|anchoa|boqueron/, "🐟"],

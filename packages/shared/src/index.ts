@@ -5,6 +5,8 @@ export * from "./questionnaires";
 export * from "./webPush";
 export * from "./videos";
 export * from "./dishBuilder";
+export * from "./burger";
+export * from "./mealAdjust";
 export * from "./openFoodFacts";
 export * from "./foodEmoji";
 export * from "./supabase/client";

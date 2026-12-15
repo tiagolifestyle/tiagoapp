@@ -497,6 +497,8 @@ export interface DishItem {
   // Produto lido pelo código de barras (fica só no prato do cliente).
   barcode?: string;
   brand?: string | null;
+  // Hambúrguer: quantidade em peças (1 pão, 2 fatias, 1 ovo, 2 tiras).
+  pieces?: { kind: "bun" | "slice" | "egg" | "strip"; count: number };
 }
 
 export interface MealSwap {
@@ -506,6 +508,25 @@ export interface MealSwap {
   items: DishItem[];
   totals: MacroTotals;
   target: MacroTotals;
+  created_at: string;
+  updated_at: string;
+}
+
+// Quantidade reduzida de um alimento de outra refeição (ajuste aceite pelo cliente).
+export interface AdjustedItem {
+  item_id: string;
+  from: number;
+  to: number;
+  unit: string | null;
+}
+
+// Outra refeição do mesmo dia com hidratos/gordura reduzidos por causa de um prato do cliente que passa a meta.
+export interface MealAdjustment {
+  id: string;
+  client_id: string;
+  meal_id: string;
+  source_meal_id: string;
+  items: AdjustedItem[];
   created_at: string;
   updated_at: string;
 }
