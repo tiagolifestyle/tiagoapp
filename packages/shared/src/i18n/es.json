@@ -217,7 +217,12 @@
     "want": "Quiero este plato",
     "wantSent": "Solicitud enviada a tu coach",
     "wantError": "No se pudo enviar la solicitud. Inténtalo de nuevo.",
-    "wantMessage": "¡Hola! Me gustaría incluir el plato «{{name}}» en mi plan de alimentación."
+    "wantMessage": "¡Hola! Me gustaría incluir el plato «{{name}}» en mi plan de alimentación.",
+    "ingredientsSingle": "Ingredientes (1 persona)",
+    "preparationSingle": "Preparación (1 persona)",
+    "spices": "Condimentos",
+    "or": "o",
+    "wantHint": "Eliges la comida y los días. La app ajusta los gramos a tu plan."
   },
   "rmCalculator": {
     "title": "Calculadora de Repetición Máxima",
@@ -512,7 +517,22 @@
     "adjusted": "Ajustado",
     "adjustedBecause": "Cantidades ajustadas por tu plato en {{meal}}.",
     "wasQty": "antes {{qty}}{{unit}}",
-    "undoAdjust": "Volver al original"
+    "undoAdjust": "Volver al original",
+    "specialNote": "Los ingredientes principales se ajustan a tu objetivo. Los demás quedan como en la receta, para que el sabor no cambie.",
+    "viewPreparation": "Ver preparación",
+    "myDishNamed": "Mi plato · {{name}}",
+    "specialPortion": "1 ración · {{kcal}} kcal",
+    "spicesLine": "Condimentos: {{text}}",
+    "specialAdjusted": "Ajustado por la app",
+    "specialIssue_protein_low": "Proteína por debajo de la meta",
+    "specialIssue_protein_high": "Proteína por encima de la meta",
+    "specialIssue_carbs_low": "Hidratos por debajo de la meta",
+    "specialIssue_carbs_high": "Hidratos por encima de la meta",
+    "specialIssue_fat_low": "Grasa por debajo de la meta",
+    "specialIssue_fat_high": "Grasa por encima de la meta",
+    "specialIssue_kcal_low": "Calorías por debajo de la meta",
+    "specialIssue_kcal_high": "Calorías por encima de la meta",
+    "specialIssueHint": "Para que el sabor no cambie, los gramos solo se ajustan hasta cierto punto. Puedes guardarlo igualmente o elegir otra comida."
   },
   "admin": {
     "dashboardTitle": "Resumen general",

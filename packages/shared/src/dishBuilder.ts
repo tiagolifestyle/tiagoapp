@@ -101,6 +101,19 @@ export function dishItem(food: Food, grams: number): DishItem {
 }
 
 // Calcula os gramas (arredondados ao passo de cada alimento) e diz o que ficou longe da meta.
+// O que fica fora da meta (calorias: mais de 8% ou 25 kcal; macros: mais de 20% ou 5 g).
+export function dishIssues(totals: MacroTotals, target: MacroTotals): DishIssue[] {
+  const issues: DishIssue[] = [];
+  for (const macro of MACROS) {
+    const goal = target[macro];
+    if (!(goal > 0)) continue;
+    const tolerance = macro === "kcal" ? Math.max(0.08 * goal, 25) : Math.max(0.2 * goal, 5);
+    if (totals[macro] < goal - tolerance) issues.push({ macro, direction: "low" });
+    else if (totals[macro] > goal + tolerance) issues.push({ macro, direction: "high" });
+  }
+  return issues;
+}
+
 export function solveDish(foods: Food[], target: MacroTotals): SolvedDish {
   const n = foods.length;
   const coef = foods.map(perGram);
@@ -157,14 +170,7 @@ export function solveDish(foods: Food[], target: MacroTotals): SolvedDish {
   }
 
   const totals = totalsOf(foods, rounded);
-  const issues: DishIssue[] = [];
-  for (const macro of MACROS) {
-    const goal = target[macro];
-    if (!(goal > 0)) continue;
-    const tolerance = macro === "kcal" ? Math.max(0.08 * goal, 25) : Math.max(0.2 * goal, 5);
-    if (totals[macro] < goal - tolerance) issues.push({ macro, direction: "low" });
-    else if (totals[macro] > goal + tolerance) issues.push({ macro, direction: "high" });
-  }
+  const issues = dishIssues(totals, target);
 
   return {
     items: foods.map((food, i) => dishItem(food, rounded[i])),

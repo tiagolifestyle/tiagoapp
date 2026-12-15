@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import type { SpecialDish, SpecialDishCategory } from "@tiagolifestyle/shared";
+import type { Food, SpecialDish, SpecialDishCategory, SpecialDishItem } from "@tiagolifestyle/shared";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { DishPortionEditor, portionTotals, rowFromItem, rowsToItems, type PortionRow } from "./DishPortionEditor";
 
 export const DISH_CATEGORY_LABELS: Record<SpecialDishCategory, string> = {
   breakfast: "Pequeno-almoço",
@@ -25,6 +26,8 @@ interface LocalizedTexts {
   ingredients: string;
   preparation: string;
   notes: string;
+  spices: string;
+  preparation_single: string;
 }
 
 function initialTexts(dish: SpecialDish | null, lang: Lang): LocalizedTexts {
@@ -33,6 +36,8 @@ function initialTexts(dish: SpecialDish | null, lang: Lang): LocalizedTexts {
     ingredients: dish?.[`ingredients_${lang}`] ?? "",
     preparation: dish?.[`preparation_${lang}`] ?? "",
     notes: dish?.[`notes_${lang}`] ?? "",
+    spices: dish?.[`spices_${lang}`] ?? "",
+    preparation_single: dish?.[`preparation_single_${lang}`] ?? "",
   };
 }
 
@@ -64,6 +69,35 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Ingredientes de 1 porção (ligados à lista de Alimentos).
+  const [foods, setFoods] = useState<Food[]>([]);
+  const [rows, setRows] = useState<PortionRow[]>([]);
+  const [rowsLoaded, setRowsLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createBrowserSupabaseClient();
+    const foodsQuery = supabase.from("foods").select("*").order("name_pt", { ascending: true });
+    const itemsQuery = dish
+      ? supabase.from("special_dish_items").select("*").eq("dish_id", dish.id).order("order_index", { ascending: true })
+      : Promise.resolve({ data: [], error: null });
+    Promise.all([foodsQuery, itemsQuery]).then(([foodsResult, itemsResult]) => {
+      if (!active) return;
+      setFoods((foodsResult.data ?? []) as Food[]);
+      if (itemsResult.error) {
+        setError(itemsResult.error.message);
+        return;
+      }
+      setRows(((itemsResult.data ?? []) as SpecialDishItem[]).map(rowFromItem));
+      setRowsLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [dish]);
+
+  // Com ingredientes, as calorias e macros do prato são calculadas sozinhas.
+  const computed = portionTotals(rows, foods);
 
   function updateText(lang: Lang, field: keyof LocalizedTexts, value: string) {
     setTexts((prev) => ({ ...prev, [lang]: { ...prev[lang], [field]: value } }));
@@ -89,6 +123,11 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
   }
 
   async function handleSave() {
+    const portion = rowsToItems(rows);
+    if (portion.error) {
+      setError(portion.error);
+      return;
+    }
     setSaving(true);
     setError(null);
     const supabase = createBrowserSupabaseClient();
@@ -97,16 +136,22 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
     const payload = {
       category,
       image_url: imageUrl || null,
-      calories: caloriesValue == null ? null : Math.round(caloriesValue),
-      protein_g: parseOptionalNumber(protein),
-      carbs_g: parseOptionalNumber(carbs),
-      fat_g: parseOptionalNumber(fat),
+      ...(computed
+        ? { calories: computed.kcal, protein_g: computed.protein, carbs_g: computed.carbs, fat_g: computed.fat }
+        : {
+            calories: caloriesValue == null ? null : Math.round(caloriesValue),
+            protein_g: parseOptionalNumber(protein),
+            carbs_g: parseOptionalNumber(carbs),
+            fat_g: parseOptionalNumber(fat),
+          }),
       ...Object.fromEntries(
         LANGS.flatMap(({ key }) => [
           [`name_${key}`, texts[key].name.trim()],
           [`ingredients_${key}`, texts[key].ingredients.trim() || null],
           [`preparation_${key}`, texts[key].preparation.trim() || null],
           [`notes_${key}`, texts[key].notes.trim() || null],
+          [`spices_${key}`, texts[key].spices.trim() || null],
+          [`preparation_single_${key}`, texts[key].preparation_single.trim() || null],
         ])
       ),
     };
@@ -116,16 +161,38 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
       : supabase.from("special_dishes").insert(payload).select().single();
 
     const { data, error: saveError } = await query;
+    if (saveError || !data) {
+      setSaving(false);
+      setError(saveError?.message ?? "Erro ao guardar.");
+      return;
+    }
+    const saved = data as SpecialDish;
+    // Os ingredientes de 1 porção são substituídos pelos da tabela.
+    const { error: deleteError } = await supabase.from("special_dish_items").delete().eq("dish_id", saved.id);
+    if (deleteError) {
+      setSaving(false);
+      setError(deleteError.message);
+      return;
+    }
+    if (portion.items.length > 0) {
+      const { error: insertError } = await supabase
+        .from("special_dish_items")
+        .insert(portion.items.map((item) => ({ ...item, dish_id: saved.id })));
+      if (insertError) {
+        setSaving(false);
+        setError(insertError.message);
+        return;
+      }
+    }
     setSaving(false);
-    if (saveError) setError(saveError.message);
-    else if (data) onSaved(data as SpecialDish);
+    onSaved(saved);
   }
 
-  const canSave = LANGS.every(({ key }) => texts[key].name.trim()) && !uploading;
+  const canSave = LANGS.every(({ key }) => texts[key].name.trim()) && !uploading && rowsLoaded;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-6">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-border bg-surface p-6">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-foreground">{dish ? "Editar prato" : "Novo prato"}</h2>
           <button onClick={onClose} className="text-muted hover:text-foreground">
@@ -166,18 +233,49 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Field label="Calorias">
-              <input inputMode="numeric" value={calories} onChange={(e) => setCalories(e.target.value)} className={inputClass} />
+              <input
+                inputMode="numeric"
+                value={computed ? String(computed.kcal) : calories}
+                onChange={(e) => setCalories(e.target.value)}
+                disabled={computed != null}
+                className={`${inputClass} disabled:opacity-60`}
+              />
             </Field>
             <Field label="Proteína (g)">
-              <input inputMode="decimal" value={protein} onChange={(e) => setProtein(e.target.value)} className={inputClass} />
+              <input
+                inputMode="decimal"
+                value={computed ? String(computed.protein) : protein}
+                onChange={(e) => setProtein(e.target.value)}
+                disabled={computed != null}
+                className={`${inputClass} disabled:opacity-60`}
+              />
             </Field>
             <Field label="Hidratos (g)">
-              <input inputMode="decimal" value={carbs} onChange={(e) => setCarbs(e.target.value)} className={inputClass} />
+              <input
+                inputMode="decimal"
+                value={computed ? String(computed.carbs) : carbs}
+                onChange={(e) => setCarbs(e.target.value)}
+                disabled={computed != null}
+                className={`${inputClass} disabled:opacity-60`}
+              />
             </Field>
             <Field label="Gordura (g)">
-              <input inputMode="decimal" value={fat} onChange={(e) => setFat(e.target.value)} className={inputClass} />
+              <input
+                inputMode="decimal"
+                value={computed ? String(computed.fat) : fat}
+                onChange={(e) => setFat(e.target.value)}
+                disabled={computed != null}
+                className={`${inputClass} disabled:opacity-60`}
+              />
             </Field>
           </div>
+          {computed ? <p className="-mt-2 text-xs text-muted">Calculadas sozinhas a partir dos ingredientes de 1 porção.</p> : null}
+
+          {rowsLoaded ? (
+            <DishPortionEditor rows={rows} foods={foods} onChange={setRows} />
+          ) : (
+            <p className="text-xs text-muted">A carregar os ingredientes…</p>
+          )}
 
           {LANGS.map(({ key, label }) => (
             <div key={key} className="flex flex-col gap-3 rounded-xl border border-border p-4">
@@ -198,6 +296,17 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
                   rows={4}
                   value={texts[key].preparation}
                   onChange={(e) => updateText(key, "preparation", e.target.value)}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Temperos de 1 porção (opcional, não contam para as calorias, ex: 1 dente de alho · manjericão)">
+                <input value={texts[key].spices} onChange={(e) => updateText(key, "spices", e.target.value)} className={inputClass} />
+              </Field>
+              <Field label="Modo de preparação para 1 pessoa (opcional; com ingredientes de 1 porção, é este que o cliente vê)">
+                <textarea
+                  rows={4}
+                  value={texts[key].preparation_single}
+                  onChange={(e) => updateText(key, "preparation_single", e.target.value)}
                   className={inputClass}
                 />
               </Field>

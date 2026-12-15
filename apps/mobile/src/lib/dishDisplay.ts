@@ -1,5 +1,14 @@
-import type { TFunction } from "i18next";
-import { cookedGrams, pickFoodName, rawGrams, scaleApproxNote, type DishItem, type MealAdjustment, type MealSwap } from "@tiagolifestyle/shared";
+import i18next, { type TFunction } from "i18next";
+import {
+  cookedGrams,
+  pickFoodName,
+  pickText,
+  rawGrams,
+  scaleApproxNote,
+  type DishItem,
+  type MealAdjustment,
+  type MealSwap,
+} from "@tiagolifestyle/shared";
 import type { PlanMeal } from "@/hooks/useNutritionPlan";
 
 // "≈95g cozinhado" (carne/peixe) ou "≈335g cozido" (arroz, massa…); nas versões cozinhadas "≈115g em cru"; ou null.
@@ -16,8 +25,13 @@ export function piecesNote(item: DishItem, t: TFunction): string | null {
   return item.pieces && item.pieces.count > 0 ? t(`dishBuilder.piece_${item.pieces.kind}`, { count: item.pieces.count }) : null;
 }
 
+// Prato especial: medida de casa ("2 c. chá", "3–4 azeitonas") na língua do cliente; ou null.
+export function householdNote(item: DishItem): string | null {
+  return item.household ? pickText(item.household, i18next.language) : null;
+}
+
 export function itemNote(item: DishItem, t: TFunction): string | null {
-  return [piecesNote(item, t), cookedNote(item, t)].filter(Boolean).join(" · ") || null;
+  return [piecesNote(item, t), householdNote(item), cookedNote(item, t)].filter(Boolean).join(" · ") || null;
 }
 
 // O prato do cliente no formato de uma refeição do plano, para usar o mesmo cartão.

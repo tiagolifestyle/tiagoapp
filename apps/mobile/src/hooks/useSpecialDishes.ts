@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { SpecialDish } from "@tiagolifestyle/shared";
+import type { SpecialDish, SpecialDishIngredient } from "@tiagolifestyle/shared";
 import { supabase } from "@/lib/supabase";
 
 export function useSpecialDishes() {
@@ -72,4 +72,39 @@ export async function requestDish(clientId: string, body: string): Promise<boole
     .from("messages")
     .insert({ conversation_id: conversation.id, sender_id: clientId, body });
   return !error;
+}
+
+// Ingredientes de 1 porção de um prato especial (com o alimento da lista de Alimentos).
+export async function loadSpecialDishIngredients(dishId: string): Promise<SpecialDishIngredient[]> {
+  const { data } = await supabase
+    .from("special_dish_items")
+    .select("*, food:foods(*)")
+    .eq("dish_id", dishId)
+    .order("order_index", { ascending: true });
+  return ((data ?? []) as SpecialDishIngredient[]).filter((item) => item.food != null);
+}
+
+export function useSpecialDishIngredients(dishId: string | null | undefined) {
+  const [ingredients, setIngredients] = useState<SpecialDishIngredient[]>([]);
+  const [isLoading, setIsLoading] = useState(Boolean(dishId));
+
+  useEffect(() => {
+    let active = true;
+    if (!dishId) {
+      setIngredients([]);
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    loadSpecialDishIngredients(dishId).then((items) => {
+      if (!active) return;
+      setIngredients(items);
+      setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [dishId]);
+
+  return { ingredients, isLoading };
 }

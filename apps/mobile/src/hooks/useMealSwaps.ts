@@ -8,7 +8,10 @@ export function useMealSwaps(clientId: string | undefined) {
 
   const refresh = useCallback(async () => {
     if (!clientId) return;
-    const { data } = await supabase.from("meal_swaps").select("*").eq("client_id", clientId);
+    const { data } = await supabase
+      .from("meal_swaps")
+      .select("*, special_dish:special_dishes(id, name_pt, name_es, name_en)")
+      .eq("client_id", clientId);
     setSwaps(new Map(((data ?? []) as MealSwap[]).map((swap) => [swap.meal_id, swap])));
   }, [clientId]);
 

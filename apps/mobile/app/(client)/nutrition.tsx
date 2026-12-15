@@ -13,7 +13,7 @@ import { MealCard } from "@/components/MealCard";
 import { useMealSwaps } from "@/hooks/useMealSwaps";
 import { useMealAdjustments } from "@/hooks/useMealAdjustments";
 import { adjustedMeal, adjustmentFits, swapAsMeal } from "@/lib/dishDisplay";
-import { adjustmentKcalCut, mealTarget, parseMealKcal, sameTarget, type Food } from "@tiagolifestyle/shared";
+import { adjustmentKcalCut, mealTarget, parseMealKcal, pickText, sameTarget, type Food } from "@tiagolifestyle/shared";
 
 // Ordem de exibição Segunda→Domingo; os valores são o índice de Date.getDay() (0=Domingo).
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -301,17 +301,31 @@ export default function NutritionScreen() {
                 if (!swap) {
                   return <MealCard key={meal.id} meal={meal} accentColor={MEAL_COLORS[index % MEAL_COLORS.length]} />;
                 }
+                // Prato especial ("Quero este prato"): o nome do prato e o modo de preparação.
+                const special = swap.special_dish ?? null;
+                const specialName = special
+                  ? pickText({ pt: special.name_pt, es: special.name_es, en: special.name_en }, i18n.language)
+                  : null;
                 return (
                   <MealCard
                     key={meal.id}
                     meal={swapAsMeal(meal, swap, t, i18n.language)}
                     accentColor="#3FAE6E"
-                    badge={t("dishBuilder.myDish")}
+                    badge={specialName ? t("dishBuilder.myDishNamed", { name: specialName }) : t("dishBuilder.myDish")}
                     footer={
                       <View className="gap-2">
                         <Text className="text-xs text-muted">
                           {t("dishBuilder.totalsLine", { ...swap.totals })}
                         </Text>
+                        {special ? (
+                          <Pressable
+                            onPress={() => router.navigate({ pathname: "/(client)/dishes", params: { dish: special.id } })}
+                            className="flex-row items-center gap-1.5 self-start active:opacity-70"
+                          >
+                            <Ionicons name="book-outline" size={14} color="#C9A227" />
+                            <Text className="text-[13px] font-semibold text-accent underline">{t("dishBuilder.viewPreparation")}</Text>
+                          </Pressable>
+                        ) : null}
                         <Pressable
                           onPress={() => {
                             removeSwaps([meal.id]);

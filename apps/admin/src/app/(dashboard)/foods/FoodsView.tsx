@@ -37,6 +37,9 @@ export function FoodsView({ initialFoods }: { initialFoods: Food[] }) {
     const supabase = createBrowserSupabaseClient();
     const { error } = await supabase.from("foods").delete().eq("id", food.id);
     if (!error) setFoods((prev) => prev.filter((item) => item.id !== food.id));
+    // Faz parte dos ingredientes de 1 porção de um Prato especial: não se pode eliminar.
+    else if (error.code === "23503")
+      alert(`"${food.name_pt}" faz parte de um Prato especial. Tira-o primeiro do prato, ou usa "Esconder".`);
   }
 
   return (

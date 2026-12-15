@@ -217,7 +217,12 @@
     "want": "I want this dish",
     "wantSent": "Request sent to your coach",
     "wantError": "Couldn't send the request. Please try again.",
-    "wantMessage": "Hi! I'd like to add the dish \"{{name}}\" to my meal plan."
+    "wantMessage": "Hi! I'd like to add the dish \"{{name}}\" to my meal plan.",
+    "ingredientsSingle": "Ingredients (1 person)",
+    "preparationSingle": "Preparation (1 person)",
+    "spices": "Seasonings",
+    "or": "or",
+    "wantHint": "Choose the meal and the days. The app adjusts the grams to your plan."
   },
   "rmCalculator": {
     "title": "One-Rep Max Calculator",
@@ -512,7 +517,22 @@
     "adjusted": "Adjusted",
     "adjustedBecause": "Amounts adjusted because of your dish at {{meal}}.",
     "wasQty": "was {{qty}}{{unit}}",
-    "undoAdjust": "Back to the original"
+    "undoAdjust": "Back to the original",
+    "specialNote": "The main ingredients adjust to your target. The rest stay as in the recipe, so the flavour doesn't change.",
+    "viewPreparation": "See preparation",
+    "myDishNamed": "My dish · {{name}}",
+    "specialPortion": "1 serving · {{kcal}} kcal",
+    "spicesLine": "Seasonings: {{text}}",
+    "specialAdjusted": "Adjusted by the app",
+    "specialIssue_protein_low": "Protein below target",
+    "specialIssue_protein_high": "Protein above target",
+    "specialIssue_carbs_low": "Carbs below target",
+    "specialIssue_carbs_high": "Carbs above target",
+    "specialIssue_fat_low": "Fat below target",
+    "specialIssue_fat_high": "Fat above target",
+    "specialIssue_kcal_low": "Calories below target",
+    "specialIssue_kcal_high": "Calories above target",
+    "specialIssueHint": "To keep the flavour, the grams only adjust up to a point. You can still save it, or choose another meal."
   },
   "admin": {
     "dashboardTitle": "Overview",

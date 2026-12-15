@@ -1,19 +1,29 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View, Text, ScrollView, RefreshControl, Image, Pressable, ActivityIndicator } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import type { SpecialDish, SpecialDishCategory } from "@tiagolifestyle/shared";
+import {
+  chosenIngredients,
+  parseMealKcal,
+  pickFoodName,
+  pickText,
+  specialDishGroups,
+  specialDishPortion,
+  type SpecialDish,
+  type SpecialDishCategory,
+} from "@tiagolifestyle/shared";
 import { useAuth } from "@/context/AuthContext";
-import { useSpecialDishes, requestDish } from "@/hooks/useSpecialDishes";
+import { useSpecialDishes, useSpecialDishIngredients, requestDish } from "@/hooks/useSpecialDishes";
+import { useNutritionPlan } from "@/hooks/useNutritionPlan";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { StatTile } from "@/components/StatTile";
 
 const CATEGORIES: SpecialDishCategory[] = ["breakfast", "lunch_dinner", "snack", "dessert"];
 
-type LocalizedField = "name" | "ingredients" | "preparation" | "notes";
+type LocalizedField = "name" | "ingredients" | "preparation" | "notes" | "spices" | "preparation_single";
 
 function pickLocalized(dish: SpecialDish, field: LocalizedField, locale: string): string {
   for (const loc of [locale, "pt", "es", "en"]) {
@@ -39,16 +49,35 @@ function DishDetail({ dish, onBack }: { dish: SpecialDish; onBack: () => void })
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<"sent" | "error" | null>(null);
 
-  const name = pickLocalized(dish, "name", i18n.language);
-  const ingredients = pickLocalized(dish, "ingredients", i18n.language)
+  const locale = i18n.language;
+  const { plan } = useNutritionPlan(profile?.id);
+  // Porção de 1 pessoa ligada à lista de Alimentos (se o coach a preencheu).
+  const { ingredients: portionItems, isLoading: portionLoading } = useSpecialDishIngredients(dish.id);
+  const hasPortion = portionItems.length > 0;
+  const portion = useMemo(() => (hasPortion ? specialDishPortion(portionItems) : null), [hasPortion, portionItems]);
+  const groups = useMemo(() => specialDishGroups(portionItems), [portionItems]);
+  // Só dá para pôr no plano se o cliente tiver refeições com calorias.
+  const canAddToPlan = hasPortion && (plan?.meals ?? []).some((meal) => parseMealKcal(meal.notes) != null);
+
+  const name = pickLocalized(dish, "name", locale);
+  const ingredients = pickLocalized(dish, "ingredients", locale)
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
-  const preparation = pickLocalized(dish, "preparation", i18n.language);
-  const notes = pickLocalized(dish, "notes", i18n.language);
+  const singlePreparation = pickLocalized(dish, "preparation_single", locale);
+  const preparation = hasPortion && singlePreparation ? singlePreparation : pickLocalized(dish, "preparation", locale);
+  const notes = pickLocalized(dish, "notes", locale);
+  const spices = pickLocalized(dish, "spices", locale);
+  const stats = portion
+    ? { calories: portion.totals.kcal, protein: portion.totals.protein, carbs: portion.totals.carbs, fat: portion.totals.fat }
+    : { calories: dish.calories, protein: dish.protein_g, carbs: dish.carbs_g, fat: dish.fat_g };
 
   async function handleWant() {
     if (!profile) return;
+    if (canAddToPlan) {
+      router.navigate({ pathname: "/(client)/dish-builder", params: { special: dish.id } });
+      return;
+    }
     setSending(true);
     const ok = await requestDish(profile.id, t("dishes.wantMessage", { name }));
     setStatus(ok ? "sent" : "error");
@@ -64,12 +93,12 @@ function DishDetail({ dish, onBack }: { dish: SpecialDish; onBack: () => void })
       <Text className="text-2xl font-semibold text-foreground">{name}</Text>
 
       <View className="flex-row gap-3">
-        <StatTile label={t("nutrition.calories")} value={formatNumber(dish.calories)} accentColor="#F97316" />
-        <StatTile label={t("nutrition.protein")} value={`${formatNumber(dish.protein_g)}g`} accentColor="#3B82F6" />
+        <StatTile label={t("nutrition.calories")} value={formatNumber(stats.calories)} accentColor="#F97316" />
+        <StatTile label={t("nutrition.protein")} value={`${formatNumber(stats.protein)}g`} accentColor="#3B82F6" />
       </View>
       <View className="flex-row gap-3">
-        <StatTile label={t("nutrition.carbs")} value={`${formatNumber(dish.carbs_g)}g`} accentColor="#FBBF24" />
-        <StatTile label={t("nutrition.fat")} value={`${formatNumber(dish.fat_g)}g`} accentColor="#3FAE6E" />
+        <StatTile label={t("nutrition.carbs")} value={`${formatNumber(stats.carbs)}g`} accentColor="#FBBF24" />
+        <StatTile label={t("nutrition.fat")} value={`${formatNumber(stats.fat)}g`} accentColor="#3FAE6E" />
       </View>
 
       {notes ? (
@@ -82,7 +111,39 @@ function DishDetail({ dish, onBack }: { dish: SpecialDish; onBack: () => void })
         </Card>
       ) : null}
 
-      {ingredients.length > 0 && (
+      {hasPortion ? (
+        <Card className="gap-2.5">
+          <Text className="text-base font-semibold text-foreground">{t("dishes.ingredientsSingle")}</Text>
+          {chosenIngredients(portionItems)
+            .map((item) => {
+              const group = groups.find((candidate) => candidate.options.some((option) => option.id === item.id));
+              const options = group ? group.options : [item];
+              return (
+                <View key={item.id} className="flex-row items-start justify-between gap-3">
+                  <View className="flex-1">
+                    <Text className="text-sm text-muted">
+                      {options.map((option) => pickFoodName(option.food, locale)).join(` ${t("dishes.or")} `)}
+                    </Text>
+                    {!group && pickText({ pt: item.household_pt, es: item.household_es, en: item.household_en }, locale) ? (
+                      <Text className="text-xs text-muted">
+                        {pickText({ pt: item.household_pt, es: item.household_es, en: item.household_en }, locale)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text className="text-sm font-bold text-accent">
+                    {options.map((option) => `${Number(option.grams)}${option.food.unit}`).join(" / ")}
+                  </Text>
+                </View>
+              );
+            })}
+          {spices ? (
+            <Text className="text-xs leading-5 text-muted">
+              <Text className="font-semibold">{t("dishes.spices")}: </Text>
+              {spices}
+            </Text>
+          ) : null}
+        </Card>
+      ) : !portionLoading && ingredients.length > 0 ? (
         <Card className="gap-2.5">
           <Text className="text-base font-semibold text-foreground">{t("dishes.ingredients")}</Text>
           {ingredients.map((line, index) => {
@@ -95,11 +156,13 @@ function DishDetail({ dish, onBack }: { dish: SpecialDish; onBack: () => void })
             );
           })}
         </Card>
-      )}
+      ) : null}
 
       {preparation ? (
         <Card className="gap-2">
-          <Text className="text-base font-semibold text-foreground">{t("dishes.preparation")}</Text>
+          <Text className="text-base font-semibold text-foreground">
+            {t(hasPortion && singlePreparation ? "dishes.preparationSingle" : "dishes.preparation")}
+          </Text>
           <Text className="text-sm leading-6 text-muted">{preparation}</Text>
         </Card>
       ) : null}
@@ -122,6 +185,7 @@ function DishDetail({ dish, onBack }: { dish: SpecialDish; onBack: () => void })
           )}
         </Pressable>
       )}
+      {canAddToPlan ? <Text className="text-center text-xs text-muted">{t("dishes.wantHint")}</Text> : null}
       {status === "error" && <Text className="text-center text-sm text-danger">{t("dishes.wantError")}</Text>}
     </>
   );
@@ -132,6 +196,12 @@ export default function SpecialDishesScreen() {
   const { dishes, isLoading, refresh } = useSpecialDishes();
   const [category, setCategory] = useState<SpecialDishCategory | null>(null);
   const [selected, setSelected] = useState<SpecialDish | null>(null);
+  const { dish: dishParam } = useLocalSearchParams<{ dish?: string }>();
+  useEffect(() => {
+    if (!dishParam) return;
+    const match = dishes.find((dish) => dish.id === dishParam);
+    if (match) setSelected(match);
+  }, [dishParam, dishes]);
 
   const visible = category ? dishes.filter((dish) => dish.category === category) : dishes;
 
@@ -143,7 +213,15 @@ export default function SpecialDishesScreen() {
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} tintColor="#C9A227" />}
       >
         {selected ? (
-          <DishDetail key={selected.id} dish={selected} onBack={() => setSelected(null)} />
+          <DishDetail
+            key={selected.id}
+            dish={selected}
+            onBack={() => {
+              setSelected(null);
+              // Veio do Plano alimentar ("Ver modo de preparação"): o prato não volta a abrir sozinho.
+              if (dishParam) router.setParams({ dish: "" });
+            }}
+          />
         ) : (
           <>
             <Button label={t("common.back")} variant="ghost" onPress={() => router.back()} />

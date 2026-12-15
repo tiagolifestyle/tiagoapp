@@ -310,6 +310,36 @@ export interface SpecialDish {
   protein_g: number | null;
   carbs_g: number | null;
   fat_g: number | null;
+  // Temperos de 1 porção (texto, não contam para as calorias).
+  spices_pt: string | null;
+  spices_es: string | null;
+  spices_en: string | null;
+  // Modo de preparação para 1 pessoa (a receita original fica em preparation_*).
+  preparation_single_pt: string | null;
+  preparation_single_es: string | null;
+  preparation_single_en: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// Ingrediente de 1 porção de um prato especial, ligado à lista de Alimentos.
+export interface SpecialDishItem {
+  id: string;
+  dish_id: string;
+  food_id: string;
+  grams: number;
+  household_pt: string | null;
+  household_es: string | null;
+  household_en: string | null;
+  // A app pode ajustar os gramas à refeição do cliente (entre min_g e max_g).
+  adjustable: boolean;
+  min_g: number | null;
+  max_g: number | null;
+  // Alternativas: o mesmo grupo (ex.: "Queijo") → o cliente escolhe um.
+  alt_group_pt: string | null;
+  alt_group_es: string | null;
+  alt_group_en: string | null;
+  order_index: number;
   created_at: string;
   updated_at: string;
 }
@@ -499,6 +529,8 @@ export interface DishItem {
   brand?: string | null;
   // Hambúrguer: quantidade em peças (1 pão, 2 fatias, 1 ovo, 2 tiras).
   pieces?: { kind: "bun" | "slice" | "egg" | "strip"; count: number };
+  // Prato especial: medida de casa de um ingrediente que ficou com a quantidade da receita.
+  household?: { pt: string | null; es: string | null; en: string | null };
 }
 
 export interface MealSwap {
@@ -508,6 +540,9 @@ export interface MealSwap {
   items: DishItem[];
   totals: MacroTotals;
   target: MacroTotals;
+  // O prato veio de um Prato especial ("Quero este prato").
+  special_dish_id?: string | null;
+  special_dish?: Pick<SpecialDish, "id" | "name_pt" | "name_es" | "name_en"> | null;
   created_at: string;
   updated_at: string;
 }

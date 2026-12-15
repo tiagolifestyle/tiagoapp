@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, ScrollView, Pressable, TextInput, ActivityIndicator } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -13,14 +13,18 @@ import {
   DEFAULT_BURGER,
   burgerDrawing,
   burgerParts,
+  chosenIngredients,
   dishItem,
   foodEmoji,
   mealTarget,
   parseMealKcal,
   pickFoodName,
+  pickText,
   planCompensation,
   solveBurger,
   solveDish,
+  solveSpecialDish,
+  specialDishGroups,
   totalsOf,
   videoSearchKey,
   withBurgerPieces,
@@ -33,11 +37,14 @@ import {
   type MacroTotals,
   type ScannedFood,
   type SolvedDish,
+  type SpecialDish,
+  type SpecialDishIngredient,
 } from "@tiagolifestyle/shared";
 import { useAuth } from "@/context/AuthContext";
 import { useNutritionPlan, type PlanMeal } from "@/hooks/useNutritionPlan";
 import { useMealSwaps } from "@/hooks/useMealSwaps";
 import { useMealAdjustments } from "@/hooks/useMealAdjustments";
+import { loadSpecialDishIngredients } from "@/hooks/useSpecialDishes";
 import { supabase } from "@/lib/supabase";
 import { cookedNote, itemNote } from "@/lib/dishDisplay";
 import { BarcodeScannerModal } from "@/components/BarcodeScannerModal";
@@ -111,7 +118,7 @@ export default function DishBuilderScreen() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const { profile } = useAuth();
-  const { weekday: weekdayParam } = useLocalSearchParams<{ weekday?: string }>();
+  const { weekday: weekdayParam, special: specialParam } = useLocalSearchParams<{ weekday?: string; special?: string }>();
   const { plan } = useNutritionPlan(profile?.id);
   const { swaps, refresh: refreshSwaps } = useMealSwaps(profile?.id);
   const { adjustments, refresh: refreshAdjustments } = useMealAdjustments(profile?.id);
@@ -135,6 +142,11 @@ export default function DishBuilderScreen() {
   const [resultBurger, setResultBurger] = useState<{ config: BurgerConfig; parts: BurgerPart[] } | null>(null);
   // "Quero outras quantidades": gramas escolhidos pelo cliente (id do alimento → gramas).
   const [custom, setCustom] = useState<Map<string, number> | null>(null);
+  // Prato especial ("Quero este prato"): a porção de 1 pessoa e a alternativa escolhida (ex.: Parmesão ou Burrata).
+  const [specialDish, setSpecialDish] = useState<SpecialDish | null>(null);
+  const [specialItems, setSpecialItems] = useState<SpecialDishIngredient[]>([]);
+  const [specialChoice, setSpecialChoice] = useState<Record<string, string>>({});
+  const isSpecial = Boolean(specialParam);
 
   useEffect(() => {
     supabase
@@ -145,6 +157,33 @@ export default function DishBuilderScreen() {
       .order("is_cooked", { ascending: true })
       .then(({ data }) => setFoods((data ?? []) as Food[]));
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    setSpecialDish(null);
+    setSpecialItems([]);
+    if (!specialParam) return;
+    supabase
+      .from("special_dishes")
+      .select("*")
+      .eq("id", specialParam)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) setSpecialDish((data as SpecialDish | null) ?? null);
+      });
+    loadSpecialDishIngredients(specialParam).then((items) => {
+      if (active) setSpecialItems(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, [specialParam]);
+  const specialGroups = useMemo(() => specialDishGroups(specialItems), [specialItems]);
+  const specialChosen = useMemo(() => chosenIngredients(specialItems, specialChoice), [specialItems, specialChoice]);
+  const specialName = specialDish ? pickText({ pt: specialDish.name_pt, es: specialDish.name_es, en: specialDish.name_en }, locale) : null;
+  const specialSpices = specialDish
+    ? pickText({ pt: specialDish.spices_pt, es: specialDish.spices_es, en: specialDish.spices_en }, locale)
+    : null;
 
   // Cada vez que se entra no ecrã, começa do zero (com o dia que estava aberto no Plano alimentar).
   useFocusEffect(
@@ -161,6 +200,7 @@ export default function DishBuilderScreen() {
       setNeedMealHint(false);
       setResultBurger(null);
       setCustom(null);
+      setSpecialChoice({});
       refreshSwaps();
       refreshAdjustments();
     }, [weekdayParam, refreshSwaps, refreshAdjustments])
@@ -249,7 +289,11 @@ export default function DishBuilderScreen() {
     const computed = chosenDays.map((weekday) => {
       const { meal, kcal } = slot.byWeekday.get(weekday)!;
       const target = mealTarget(plan, kcal);
-      const solved = parts ? solveBurger(parts, target) : solveDish(selected, target);
+      const solved = isSpecial
+        ? solveSpecialDish(specialChosen, target)
+        : parts
+          ? solveBurger(parts, target)
+          : solveDish(selected, target);
       return { weekday, meal, target, solved };
     });
     setResults(computed);
@@ -271,6 +315,8 @@ export default function DishBuilderScreen() {
         items: useCustom ? customItems : result.solved.items,
         totals: useCustom ? customTotals : result.solved.totals,
         target: result.target,
+        // Um prato normal por cima de um prato especial apaga a ligação ao prato especial.
+        special_dish_id: isSpecial && specialDish ? specialDish.id : null,
       })),
       { onConflict: "client_id,meal_id" }
     );
@@ -327,6 +373,7 @@ export default function DishBuilderScreen() {
       { key: "fat", label: t("nutrition.fat"), unit: "g" },
     ];
     const gramsNow = isCustom ? custom : new Map(current.solved.items.map((item) => [item.food_id, item.grams]));
+    const adjustableIds = new Set(specialChosen.filter((item) => item.adjustable).map((item) => item.food_id));
     return (
       <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
         <ScrollView className="flex-1 px-5" contentContainerClassName="gap-3 pb-28">
@@ -334,6 +381,7 @@ export default function DishBuilderScreen() {
             <Ionicons name="chevron-back" size={22} color="#C9A227" />
             <Text className="text-2xl font-semibold text-foreground">{t("dishBuilder.resultTitle", { meal: slot?.name ?? "" })}</Text>
           </Pressable>
+          {isSpecial && specialName ? <Text className="-mt-1 text-[15px] font-semibold text-accent">{specialName}</Text> : null}
 
           {results.length > 1 ? (
             <View className="flex-row gap-2">
@@ -397,7 +445,12 @@ export default function DishBuilderScreen() {
               </>
             ) : (
               current.solved.items.map((item) => {
-                const note = itemNote(item, t);
+                const baseNote = itemNote(item, t);
+                // Prato especial: os ingredientes que a app mexe dizem "A app ajustou".
+                const note =
+                  isSpecial && adjustableIds.has(item.food_id)
+                    ? [t("dishBuilder.specialAdjusted"), baseNote].filter(Boolean).join(" · ")
+                    : baseNote;
                 return (
                   <View key={item.food_id} className="gap-0.5">
                     <View className="flex-row items-center justify-between">
@@ -412,6 +465,9 @@ export default function DishBuilderScreen() {
                 );
               })
             )}
+            {isSpecial && specialSpices ? (
+              <Text className="text-xs leading-[18px] text-muted">{t("dishBuilder.spicesLine", { text: specialSpices })}</Text>
+            ) : null}
             <View className="mt-1 flex-row gap-2">
               {tiles.map((tile) => {
                 const ok = !issuesByMacro.has(tile.key);
@@ -454,11 +510,14 @@ export default function DishBuilderScreen() {
               </Text>
               {current.solved.issues.map((issue) => (
                 <Text key={`${issue.macro}-${issue.direction}`} className="text-[13px] text-foreground">
-                  • {t(`dishBuilder.issue_${issue.macro}_${issue.direction}`)}
+                  • {t(`dishBuilder.${isSpecial ? "specialIssue" : "issue"}_${issue.macro}_${issue.direction}`)}
                 </Text>
               ))}
+              {isSpecial ? <Text className="text-xs leading-[18px] text-muted">{t("dishBuilder.specialIssueHint")}</Text> : null}
             </View>
           ) : null}
+
+          {isSpecial ? <Text className="text-[13px] leading-5 text-muted">{t("dishBuilder.specialNote")}</Text> : null}
 
           {resultBurger && !isCustom ? (
             <>
@@ -655,17 +714,23 @@ export default function DishBuilderScreen() {
   }
 
   // ── Escolher refeição, dias e ingredientes ──
-  const canCalculate = slot != null && chosenDays.length > 0 && selected.length > 0;
+  const canCalculate = slot != null && chosenDays.length > 0 && (isSpecial ? specialChosen.length > 0 : selected.length > 0);
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <ScrollView className="flex-1 px-5" contentContainerClassName="gap-2.5 pb-28" keyboardShouldPersistTaps="handled">
         <Pressable
-          onPress={() => router.navigate("/(client)/nutrition")}
+          onPress={() =>
+            specialParam
+              ? router.navigate({ pathname: "/(client)/dishes", params: { dish: specialParam } })
+              : router.navigate("/(client)/nutrition")
+          }
           className="mt-4 flex-row items-center gap-3 self-start active:opacity-70"
           hitSlop={8}
         >
           <Ionicons name="chevron-back" size={22} color="#C9A227" />
-          <Text className="text-2xl font-semibold text-foreground">{t("dishBuilder.title")}</Text>
+          <Text className="flex-shrink text-2xl font-semibold text-foreground">
+            {isSpecial ? specialName ?? "" : t("dishBuilder.title")}
+          </Text>
         </Pressable>
 
         <SectionLabel>{t("dishBuilder.stepMeal")}</SectionLabel>
@@ -688,119 +753,142 @@ export default function DishBuilderScreen() {
           ))}
         </View>
 
-        <SectionLabel>{t("dishBuilder.stepIngredients")}</SectionLabel>
-        <Pressable
-          onPress={() => {
-            if (!slot || chosenDays.length === 0) {
-              setNeedMealHint(true);
-              return;
-            }
-            setNeedMealHint(false);
-            setBurgerMode(true);
-          }}
-          className="flex-row items-center gap-3.5 rounded-2xl border-2 border-accent px-3.5 py-3 active:opacity-80"
-          style={{ backgroundColor: "rgba(201,162,39,0.10)" }}
-        >
-          <Text style={{ fontSize: 30 }}>🍔</Text>
-          <View className="flex-1">
-            <Text className="text-base font-bold text-foreground">{t("dishBuilder.modelBurger")}</Text>
-            <Text className="text-xs text-muted">{t("dishBuilder.modelBurgerSub")}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="#C9A227" />
-        </Pressable>
-        {needMealHint && (!slot || chosenDays.length === 0) ? (
-          <Text className="text-xs" style={{ color: WARN_COLOR }}>
-            {t("dishBuilder.modelNeedMeal")}
-          </Text>
-        ) : null}
-        <View className="my-1 flex-row items-center gap-2.5">
-          <View className="h-px flex-1 bg-border" />
-          <Text className="text-xs text-muted">{t("dishBuilder.orIngredients")}</Text>
-          <View className="h-px flex-1 bg-border" />
-        </View>
-        <View className="flex-row gap-2">
-          <View className="h-12 flex-1 flex-row items-center gap-2.5 rounded-2xl border border-border bg-surface-elevated px-3.5">
-            <Ionicons name="search" size={18} color="#6B6B76" />
-            <TextInput
-              ref={searchRef}
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t("dishBuilder.searchFood")}
-              placeholderTextColor="#6B6B76"
-              className="h-full flex-1 text-base text-foreground"
-              style={{ outlineStyle: "none" } as object}
-              autoCorrect={false}
-            />
-            {query ? (
-              <Pressable onPress={() => setQuery("")} hitSlop={8}>
-                <Ionicons name="close-circle" size={18} color="#6B6B76" />
-              </Pressable>
-            ) : null}
-          </View>
-          <Pressable
-            onPress={() => setScannerOpen(true)}
-            accessibilityLabel={t("dishBuilder.scanTitle")}
-            className="h-12 w-12 items-center justify-center rounded-2xl border-[1.5px] border-accent bg-surface-elevated active:opacity-70"
-          >
-            <Text style={{ fontSize: 20 }}>📷</Text>
-          </Pressable>
-        </View>
-
-        {searchKey ? (
-          searchResults.length === 0 ? (
-            <Text className="text-sm text-muted">{t("dishBuilder.noFoodFound")}</Text>
-          ) : (
-            <View className="overflow-hidden rounded-2xl border border-border">
-              {searchResults.map((food) => (
-                <Pressable
-                  key={food.id}
-                  onPress={() => {
-                    setSelected((prev) => [...prev, food]);
-                    setQuery("");
-                  }}
-                  className="flex-row items-center gap-3 border-b border-border bg-surface px-3 py-2.5 active:opacity-70"
-                >
-                  <Text className="text-lg">{foodEmoji(food)}</Text>
-                  <View className="flex-1">
-                    <Text className="text-sm text-foreground">{pickFoodName(food, locale)}</Text>
-                    <Text className="text-[11px] text-muted">{t(`dishBuilder.group_${food.food_group}`)}</Text>
-                  </View>
-                  <Ionicons name="add-circle-outline" size={22} color="#C9A227" />
-                </Pressable>
-              ))}
-            </View>
-          )
-        ) : selected.length === 0 ? (
-          <Text className="text-[13px] text-muted">{t("dishBuilder.ingredientsHint")}</Text>
-        ) : null}
-
-        {selected.map((food) => {
-          const scanned = "barcode" in food ? (food as ScannedFood) : null;
-          return (
-            <View key={food.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-3 py-2.5">
-              <View className="h-9 w-9 items-center justify-center rounded-xl bg-surface-elevated">
-                <Text className="text-lg">{foodEmoji(food)}</Text>
-              </View>
-              <View className="flex-1">
-                <View className="flex-row flex-wrap items-center gap-x-1">
-                  <Text className="text-sm font-semibold text-foreground">{pickFoodName(food, locale)}</Text>
-                  {scanned ? (
-                    <View className="rounded-full border px-1.5" style={{ borderColor: "rgba(201,162,39,0.5)" }}>
-                      <Text className="text-[10px] font-bold text-accent">📷{scanned.brand ? ` ${scanned.brand}` : ""}</Text>
-                    </View>
-                  ) : null}
+        {isSpecial ? (
+          specialGroups.map((group, index) => {
+            const picked = specialChosen.find((item) => group.options.some((option) => option.id === item.id))?.id;
+            return (
+              <Fragment key={group.key}>
+                <SectionLabel>{`${index + 3}. ${pickText(group.label, locale) ?? ""}`}</SectionLabel>
+                <View className="flex-row flex-wrap gap-2">
+                  {group.options.map((option) => (
+                    <Chip
+                      key={option.id}
+                      label={pickFoodName(option.food, locale)}
+                      selected={picked === option.id}
+                      onPress={() => setSpecialChoice((prev) => ({ ...prev, [group.key]: option.id }))}
+                    />
+                  ))}
                 </View>
-                <Text className="text-[11px] text-muted">
-                  {t(`dishBuilder.group_${food.food_group}`)}
-                  {scanned ? ` · ${t("dishBuilder.scanBadge")}` : ""}
-                </Text>
-              </View>
-              <Pressable onPress={() => setSelected((prev) => prev.filter((item) => item.id !== food.id))} hitSlop={8}>
-                <Ionicons name="close" size={18} color="#9A9AA5" />
-              </Pressable>
+              </Fragment>
+            );
+          })
+        ) : (
+          <>
+          <SectionLabel>{t("dishBuilder.stepIngredients")}</SectionLabel>
+          <Pressable
+            onPress={() => {
+              if (!slot || chosenDays.length === 0) {
+                setNeedMealHint(true);
+                return;
+              }
+              setNeedMealHint(false);
+              setBurgerMode(true);
+            }}
+            className="flex-row items-center gap-3.5 rounded-2xl border-2 border-accent px-3.5 py-3 active:opacity-80"
+            style={{ backgroundColor: "rgba(201,162,39,0.10)" }}
+          >
+            <Text style={{ fontSize: 30 }}>🍔</Text>
+            <View className="flex-1">
+              <Text className="text-base font-bold text-foreground">{t("dishBuilder.modelBurger")}</Text>
+              <Text className="text-xs text-muted">{t("dishBuilder.modelBurgerSub")}</Text>
             </View>
-          );
-        })}
+            <Ionicons name="chevron-forward" size={20} color="#C9A227" />
+          </Pressable>
+          {needMealHint && (!slot || chosenDays.length === 0) ? (
+            <Text className="text-xs" style={{ color: WARN_COLOR }}>
+              {t("dishBuilder.modelNeedMeal")}
+            </Text>
+          ) : null}
+          <View className="my-1 flex-row items-center gap-2.5">
+            <View className="h-px flex-1 bg-border" />
+            <Text className="text-xs text-muted">{t("dishBuilder.orIngredients")}</Text>
+            <View className="h-px flex-1 bg-border" />
+          </View>
+          <View className="flex-row gap-2">
+            <View className="h-12 flex-1 flex-row items-center gap-2.5 rounded-2xl border border-border bg-surface-elevated px-3.5">
+              <Ionicons name="search" size={18} color="#6B6B76" />
+              <TextInput
+                ref={searchRef}
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t("dishBuilder.searchFood")}
+                placeholderTextColor="#6B6B76"
+                className="h-full flex-1 text-base text-foreground"
+                style={{ outlineStyle: "none" } as object}
+                autoCorrect={false}
+              />
+              {query ? (
+                <Pressable onPress={() => setQuery("")} hitSlop={8}>
+                  <Ionicons name="close-circle" size={18} color="#6B6B76" />
+                </Pressable>
+              ) : null}
+            </View>
+            <Pressable
+              onPress={() => setScannerOpen(true)}
+              accessibilityLabel={t("dishBuilder.scanTitle")}
+              className="h-12 w-12 items-center justify-center rounded-2xl border-[1.5px] border-accent bg-surface-elevated active:opacity-70"
+            >
+              <Text style={{ fontSize: 20 }}>📷</Text>
+            </Pressable>
+          </View>
+
+          {searchKey ? (
+            searchResults.length === 0 ? (
+              <Text className="text-sm text-muted">{t("dishBuilder.noFoodFound")}</Text>
+            ) : (
+              <View className="overflow-hidden rounded-2xl border border-border">
+                {searchResults.map((food) => (
+                  <Pressable
+                    key={food.id}
+                    onPress={() => {
+                      setSelected((prev) => [...prev, food]);
+                      setQuery("");
+                    }}
+                    className="flex-row items-center gap-3 border-b border-border bg-surface px-3 py-2.5 active:opacity-70"
+                  >
+                    <Text className="text-lg">{foodEmoji(food)}</Text>
+                    <View className="flex-1">
+                      <Text className="text-sm text-foreground">{pickFoodName(food, locale)}</Text>
+                      <Text className="text-[11px] text-muted">{t(`dishBuilder.group_${food.food_group}`)}</Text>
+                    </View>
+                    <Ionicons name="add-circle-outline" size={22} color="#C9A227" />
+                  </Pressable>
+                ))}
+              </View>
+            )
+          ) : selected.length === 0 ? (
+            <Text className="text-[13px] text-muted">{t("dishBuilder.ingredientsHint")}</Text>
+          ) : null}
+
+          {selected.map((food) => {
+            const scanned = "barcode" in food ? (food as ScannedFood) : null;
+            return (
+              <View key={food.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-3 py-2.5">
+                <View className="h-9 w-9 items-center justify-center rounded-xl bg-surface-elevated">
+                  <Text className="text-lg">{foodEmoji(food)}</Text>
+                </View>
+                <View className="flex-1">
+                  <View className="flex-row flex-wrap items-center gap-x-1">
+                    <Text className="text-sm font-semibold text-foreground">{pickFoodName(food, locale)}</Text>
+                    {scanned ? (
+                      <View className="rounded-full border px-1.5" style={{ borderColor: "rgba(201,162,39,0.5)" }}>
+                        <Text className="text-[10px] font-bold text-accent">📷{scanned.brand ? ` ${scanned.brand}` : ""}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text className="text-[11px] text-muted">
+                    {t(`dishBuilder.group_${food.food_group}`)}
+                    {scanned ? ` · ${t("dishBuilder.scanBadge")}` : ""}
+                  </Text>
+                </View>
+                <Pressable onPress={() => setSelected((prev) => prev.filter((item) => item.id !== food.id))} hitSlop={8}>
+                  <Ionicons name="close" size={18} color="#9A9AA5" />
+                </Pressable>
+              </View>
+            );
+          })}
+          </>
+        )}
       </ScrollView>
 
       <BarcodeScannerModal
