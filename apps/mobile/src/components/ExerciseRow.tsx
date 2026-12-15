@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { Exercise } from "@tiagolifestyle/shared";
 import type { PlanExercise } from "@/hooks/useWorkoutPlan";
 import { THEME_VARS, useTheme } from "@/context/ThemeContext";
+import { RestTimerChip } from "@/components/RestTimerChip";
 
 interface ExerciseRowProps {
   item: PlanExercise;
@@ -222,8 +223,7 @@ export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [] 
           {item.rest_seconds ? (
             <>
               <Text> · </Text>
-              <Text className="text-foreground">{item.rest_seconds}s </Text>
-              <Text className="font-semibold text-accent">{t("workout.rest")}</Text>
+              <RestTimerChip id={item.id} seconds={item.rest_seconds} />
             </>
           ) : null}
           {item.rir ? (
