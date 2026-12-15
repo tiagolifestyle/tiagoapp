@@ -13,7 +13,7 @@ import { MealCard } from "@/components/MealCard";
 import { useMealSwaps } from "@/hooks/useMealSwaps";
 import { useMealAdjustments } from "@/hooks/useMealAdjustments";
 import { adjustedMeal, adjustmentFits, swapAsMeal } from "@/lib/dishDisplay";
-import { mealTarget, parseMealKcal, sameTarget } from "@tiagolifestyle/shared";
+import { adjustmentKcalCut, mealTarget, parseMealKcal, sameTarget, type Food } from "@tiagolifestyle/shared";
 
 // Ordem de exibição Segunda→Domingo; os valores são o índice de Date.getDay() (0=Domingo).
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -64,7 +64,7 @@ export default function NutritionScreen() {
     return map;
   }, [plan]);
 
-  const visibleMeals = mealsByWeekday.get(selectedWeekday) ?? [];
+  const visibleMeals = useMemo(() => mealsByWeekday.get(selectedWeekday) ?? [], [mealsByWeekday, selectedWeekday]);
 
   // "O meu prato": só conta se ainda bate com a meta atual da refeição; se o plano mudou, sai.
   const validSwapFor = useCallback(
@@ -98,6 +98,52 @@ export default function NutritionScreen() {
     },
     [adjustments, plan, validSwapFor]
   );
+  // Alimentos só são precisos para contar as calorias das refeições ajustadas.
+  const [foods, setFoods] = useState<Food[] | null>(null);
+  useEffect(() => {
+    if (adjustments.size === 0 || foods) return;
+    supabase
+      .from("foods")
+      .select("*")
+      .then(({ data }) => {
+        if (data) setFoods(data as Food[]);
+      });
+  }, [adjustments, foods]);
+
+  // Aviso amarelo: total de calorias do dia com os pratos do cliente, comparado com o dia do plano.
+  // Só aparece quando o cliente mudou alguma refeição desse dia e a diferença passa 5% (mínimo 100 kcal).
+  const dayTotalWarning = useMemo(() => {
+    let planKcal = 0;
+    let total = 0;
+    const swappedNames: string[] = [];
+    for (const meal of visibleMeals) {
+      const kcal = parseMealKcal(meal.notes);
+      if (kcal == null) return null;
+      planKcal += kcal;
+      const swap = validSwapFor(meal);
+      if (swap) {
+        total += swap.totals.kcal;
+        swappedNames.push(meal.name);
+        continue;
+      }
+      const adjusted = validAdjustmentFor(meal);
+      if (adjusted) {
+        if (!foods) return null;
+        const cut = adjustmentKcalCut(meal, adjusted.adjustment.items, foods);
+        if (cut == null) return null;
+        total += kcal - cut;
+        continue;
+      }
+      total += kcal;
+    }
+    if (swappedNames.length === 0 || planKcal <= 0) return null;
+    const diff = Math.round(total - planKcal);
+    if (Math.abs(diff) < Math.max(100, 0.05 * planKcal)) return null;
+    return { total: Math.round(total), plan: Math.round(planKcal), diff, meals: swappedNames };
+  }, [visibleMeals, validSwapFor, validAdjustmentFor, foods]);
+  const weekdayNames = t("nutrition.dayTotalWeekdays", { returnObjects: true }) as string[];
+  const formatKcal = (value: number) => String(Math.abs(value)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
   const canCreateDish = (plan?.meals ?? []).some((meal) => parseMealKcal(meal.notes) != null);
   const hasShoppingList = (plan?.shopping_list ?? []).some((category) => category.items.length > 0);
 
@@ -194,6 +240,23 @@ export default function NutritionScreen() {
                 );
               })}
             </ScrollView>
+
+            {dayTotalWarning ? (
+              <View className="gap-1 rounded-2xl border px-3.5 py-3" style={{ borderColor: "rgba(217,164,65,0.55)", backgroundColor: "rgba(217,164,65,0.10)" }}>
+                <Text className="text-[13px] leading-[19px] text-foreground">
+                  {"⚠️ "}
+                  {t(dayTotalWarning.diff > 0 ? "nutrition.dayTotalOver" : "nutrition.dayTotalUnder", {
+                    day: selectedWeekday === new Date().getDay() ? t("nutrition.dayTotalToday") : weekdayNames[selectedWeekday],
+                    total: formatKcal(dayTotalWarning.total),
+                    diff: formatKcal(dayTotalWarning.diff),
+                    plan: formatKcal(dayTotalWarning.plan),
+                  })}
+                </Text>
+                <Text className="text-xs leading-[17px] text-muted">
+                  {t("nutrition.dayTotalBecause", { meals: dayTotalWarning.meals.join(", ") })}
+                </Text>
+              </View>
+            ) : null}
 
             {canCreateDish ? (
               <Pressable

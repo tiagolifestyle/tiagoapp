@@ -175,3 +175,20 @@ export function scaleApproxNote(note: string | null, ratio: number): string | nu
     return `≈${rounded}${grams ?? ""}`;
   });
 }
+
+// Calorias que um ajuste aceite tirou a uma refeição do plano (para o total do dia).
+// Devolve null se algum alimento já não for reconhecido.
+export function adjustmentKcalCut(
+  meal: PlanMealLike,
+  items: { item_id: string; from: number; to: number }[],
+  foods: Food[]
+): number | null {
+  let cut = 0;
+  for (const adjusted of items) {
+    const item = meal.items.find((candidate) => candidate.id === adjusted.item_id);
+    const food = item ? matchPlanFood(item, foods) : null;
+    if (!food) return null;
+    cut += ((Number(adjusted.from) - Number(adjusted.to)) * Number(food.kcal)) / 100;
+  }
+  return cut;
+}

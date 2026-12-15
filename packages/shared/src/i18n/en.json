@@ -137,7 +137,12 @@
     "carbs": "Carbs",
     "fat": "Fat",
     "water": "Water",
-    "noMealsForDay": "No meals planned for this day."
+    "noMealsForDay": "No meals planned for this day.",
+    "dayTotalToday": "Today",
+    "dayTotalWeekdays": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    "dayTotalOver": "{{day}}: {{total}} kcal · +{{diff}} kcal above your plan ({{plan}}).",
+    "dayTotalUnder": "{{day}}: {{total}} kcal · −{{diff}} kcal below your plan ({{plan}}).",
+    "dayTotalBecause": "Because of your dish: {{meals}}. Adjust the dish or go back to the plan's dish."
   },
   "shopping": {
     "button": "Shopping list",
