@@ -126,3 +126,18 @@ update special_dishes d
 set calories = t.kcal, protein_g = t.protein, carbs_g = t.carbs, fat_g = t.fat
 from totals t
 where d.id = t.dish_id;
+
+-- Observação: o prato passa a ser de 1 pessoa (só mudam as frases das quantidades; o resto do texto fica igual).
+update special_dishes
+set
+  notes_pt = replace(notes_pt, 'Aproximadamente 4 pessoas.', '1 porção (1 pessoa).'),
+  notes_es = replace(notes_es, 'Aproximadamente 4 personas.', '1 ración (1 persona).'),
+  notes_en = replace(notes_en, 'Approximately 4 people.', '1 portion (1 person).')
+where id = '10a19474-c057-4020-858b-9bbb6d9aac0c';
+
+update special_dishes
+set
+  notes_pt = replace(notes_pt, 'Substitui os 225 g por queijo cottage sem lactose.', 'Substitui o queijo cottage pela mesma quantidade de queijo cottage sem lactose.'),
+  notes_es = replace(notes_es, 'Sustituye los 225 g por queso cottage sin lactosa', 'Sustituye el queso cottage por la misma cantidad de queso cottage sin lactosa'),
+  notes_en = replace(notes_en, 'Replace the 225 g with lactose-free cottage cheese', 'Replace the cottage cheese with the same amount of lactose-free cottage cheese')
+where id = '64384685-9fba-4363-b127-a52dbe62439a';
