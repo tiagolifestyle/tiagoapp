@@ -20,7 +20,7 @@ import { DayColumn, DAY_SLOT_DROPPABLE_ID } from "./DayColumn";
 import { LibraryPanel } from "./LibraryPanel";
 import { ProgressionModal } from "./ProgressionModal";
 import { WeekdayTabs, WEEKDAY_ORDER, WEEKDAY_LABELS } from "./WeekdayTabs";
-import type { BuilderDay, BuilderExercise } from "./types";
+import type { BuilderDay, BuilderExercise, HomeVideoOption } from "./types";
 
 function reindex(list: BuilderExercise[]): BuilderExercise[] {
   return list.map((item, index) => ({ ...item, order_index: index }));
@@ -44,10 +44,16 @@ interface WorkoutBuilderProps {
   plan: WorkoutPlan;
   initialDays: BuilderDay[];
   library: Exercise[];
+  videos: HomeVideoOption[];
   clientName: string | null;
 }
 
-export function WorkoutBuilder({ plan, initialDays, library, clientName }: WorkoutBuilderProps) {
+// Vídeo "Treino rápido em casa" guardado em cada dia da semana (para saber o que mudou ao guardar).
+function homeVideosByWeekday(list: BuilderDay[]) {
+  return new Map(list.filter((d) => d.weekday !== null).map((d) => [d.weekday as number, d.home_video_id ?? null]));
+}
+
+export function WorkoutBuilder({ plan, initialDays, library, videos, clientName }: WorkoutBuilderProps) {
   const router = useRouter();
   const [planName, setPlanName] = useState(plan.name);
   const [planStatus, setPlanStatus] = useState(plan.status);
@@ -62,6 +68,7 @@ export function WorkoutBuilder({ plan, initialDays, library, clientName }: Worko
   const [activeDrag, setActiveDrag] = useState<{ label: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [savedHomeVideos, setSavedHomeVideos] = useState(() => homeVideosByWeekday(initialDays));
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const selectedDay = days.find((d) => d.weekday === selectedWeekday);
@@ -157,6 +164,14 @@ export function WorkoutBuilder({ plan, initialDays, library, clientName }: Worko
       }
       const { next } = ensureSelectedDay(prev);
       next[next.length - 1] = { ...next[next.length - 1], name };
+      return next;
+    });
+  }
+
+  function setHomeVideo(videoId: string | null) {
+    setDays((prev) => {
+      const { next, index } = ensureSelectedDay([...prev]);
+      next[index] = { ...next[index], home_video_id: videoId };
       return next;
     });
   }
@@ -266,14 +281,20 @@ export function WorkoutBuilder({ plan, initialDays, library, clientName }: Worko
       if (isTempId(day.id)) {
         const { data: inserted } = await supabase
           .from("workout_days")
-          .insert({ plan_id: plan.id, name: day.name, day_order: day.day_order, weekday: day.weekday })
+          .insert({
+            plan_id: plan.id,
+            name: day.name,
+            day_order: day.day_order,
+            weekday: day.weekday,
+            home_video_id: day.home_video_id ?? null,
+          })
           .select()
           .single();
         realDayId = inserted?.id ?? day.id;
       } else {
         await supabase
           .from("workout_days")
-          .update({ name: day.name, day_order: day.day_order, weekday: day.weekday })
+          .update({ name: day.name, day_order: day.day_order, weekday: day.weekday, home_video_id: day.home_video_id ?? null })
           .eq("id", day.id);
       }
 
@@ -309,6 +330,30 @@ export function WorkoutBuilder({ plan, initialDays, library, clientName }: Worko
         }
       }
     }
+
+    // "Treino rápido em casa": o vídeo escolhido num dia fica igual nesse dia em todas as semanas do plano.
+    const changedHomeVideos = days.filter(
+      (day) => day.weekday !== null && (day.home_video_id ?? null) !== (savedHomeVideos.get(day.weekday) ?? null)
+    );
+    if (changedHomeVideos.length > 0) {
+      const rootId = plan.parent_plan_id ?? plan.id;
+      const { data: family } = await supabase
+        .from("workout_plans")
+        .select("id")
+        .or(`id.eq.${rootId},parent_plan_id.eq.${rootId}`)
+        .neq("id", plan.id);
+      const otherPlanIds = (family ?? []).map((row) => row.id as string);
+      if (otherPlanIds.length > 0) {
+        for (const day of changedHomeVideos) {
+          await supabase
+            .from("workout_days")
+            .update({ home_video_id: day.home_video_id ?? null })
+            .in("plan_id", otherPlanIds)
+            .eq("weekday", day.weekday as number);
+        }
+      }
+    }
+    setSavedHomeVideos(homeVideosByWeekday(days));
 
     setSaving(false);
     setSaved(true);
@@ -364,7 +409,13 @@ export function WorkoutBuilder({ plan, initialDays, library, clientName }: Worko
       for (const day of days) {
         const { data: newDay } = await supabase
           .from("workout_days")
-          .insert({ plan_id: newPlan.id, name: day.name, day_order: day.day_order, weekday: day.weekday })
+          .insert({
+            plan_id: newPlan.id,
+            name: day.name,
+            day_order: day.day_order,
+            weekday: day.weekday,
+            home_video_id: day.home_video_id ?? null,
+          })
           .select()
           .single();
 
@@ -477,6 +528,8 @@ export function WorkoutBuilder({ plan, initialDays, library, clientName }: Worko
             day={selectedDay}
             weekdayLabel={WEEKDAY_LABELS[selectedWeekday]}
             onRename={renameDay}
+            videos={videos}
+            onHomeVideoChange={setHomeVideo}
             onDeleteDay={deleteDay}
             onExerciseChange={updateExercise}
             onDuplicateExercise={duplicateExercise}

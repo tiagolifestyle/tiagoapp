@@ -113,6 +113,7 @@
     "noDetails": "Your coach hasn't added details for this exercise yet.",
     "startWorkout": "Start workout",
     "markComplete": "Mark as complete",
+    "homeWorkout": "Can't make it to the gym today? Do this quick home workout!",
     "completedToday": "Today's workout logged",
     "planVersion": "Version {{version}}",
     "restDay": "Rest day",

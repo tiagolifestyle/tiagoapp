@@ -113,6 +113,7 @@
     "noDetails": "Tu coach todavía no ha añadido detalles para este ejercicio.",
     "startWorkout": "Iniciar entrenamiento",
     "markComplete": "Marcar como completado",
+    "homeWorkout": "¿Hoy no puedes ir al gym? ¡Haz este entrenamiento rápido en casa!",
     "completedToday": "Entrenamiento de hoy registrado",
     "planVersion": "Versión {{version}}",
     "restDay": "Día de descanso",

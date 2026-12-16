@@ -4,7 +4,8 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Trash2 } from "lucide-react";
 import { ExerciseCard } from "./ExerciseCard";
-import type { BuilderDay, BuilderExercise } from "./types";
+import { formatVideoDuration } from "@tiagolifestyle/shared";
+import type { BuilderDay, BuilderExercise, HomeVideoOption } from "./types";
 
 export const DAY_SLOT_DROPPABLE_ID = "day-slot";
 
@@ -12,6 +13,8 @@ interface DayColumnProps {
   day: BuilderDay | undefined;
   weekdayLabel: string;
   onRename: (name: string) => void;
+  videos: HomeVideoOption[];
+  onHomeVideoChange: (videoId: string | null) => void;
   onDeleteDay: () => void;
   onExerciseChange: (exerciseEntryId: string, patch: Partial<BuilderExercise>) => void;
   onDuplicateExercise: (exerciseEntryId: string) => void;
@@ -22,6 +25,8 @@ export function DayColumn({
   day,
   weekdayLabel,
   onRename,
+  videos,
+  onHomeVideoChange,
   onDeleteDay,
   onExerciseChange,
   onDuplicateExercise,
@@ -43,6 +48,33 @@ export function DayColumn({
           </button>
         )}
       </div>
+
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-muted">Treino rápido em casa (opcional)</span>
+        <select
+          value={day?.home_video_id ?? ""}
+          onChange={(e) => onHomeVideoChange(e.target.value || null)}
+          className={`rounded-xl border bg-surface-elevated px-3 py-2 text-sm outline-none ${
+            day?.home_video_id ? "border-accent text-foreground" : "border-border text-muted"
+          }`}
+        >
+          <option value="">— Sem vídeo —</option>
+          {videos.map((video) => {
+            const duration = formatVideoDuration(video.duration_seconds);
+            return (
+              <option key={video.id} value={video.id}>
+                {video.title_pt}
+                {duration ? ` · ${duration}` : ""}
+                {video.published ? "" : " (não publicado)"}
+              </option>
+            );
+          })}
+        </select>
+        <span className="text-[11px] text-muted">
+          Vídeo da lista de Vídeos de treino. Aparece ao cliente no fim do treino deste dia e fica igual neste dia em todas as
+          semanas do plano.
+        </span>
+      </label>
 
       <SortableContext items={day?.exercises.map((e) => e.id) ?? []} strategy={verticalListSortingStrategy}>
         <div

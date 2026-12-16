@@ -13,6 +13,7 @@ import { RmCalculatorButton } from "@/components/RmCalculatorButton";
 import { PlanProgressButton } from "@/components/PlanProgressButton";
 import { Button } from "@/components/Button";
 import { VideosBar } from "@/components/VideosBar";
+import { HomeWorkoutBar } from "@/components/HomeWorkoutBar";
 
 // Ordem de exibição Segunda→Domingo; os valores são o índice de Date.getDay() (0=Domingo).
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -129,6 +130,7 @@ export default function WorkoutScreen() {
                     disabled={completedToday}
                     variant={completedToday ? "secondary" : "primary"}
                   />
+                  <HomeWorkoutBar videoId={selectedDay.home_video_id} />
                 </View>
               </Card>
             ) : (

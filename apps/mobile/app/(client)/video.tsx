@@ -27,7 +27,9 @@ export default function VideoScreen() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const { profile } = useAuth();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  // from=workout: veio da barra "Treino rápido em casa" → o botão de voltar regressa ao Treino.
+  const { id, from } = useLocalSearchParams<{ id?: string; from?: string }>();
+  const fromWorkout = from === "workout";
   const { videos, categories, favorites, isLoading, refresh, toggleFavorite } = useTrainingVideos(profile?.id);
 
   useFocusEffect(
@@ -48,12 +50,12 @@ export default function VideoScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <ScrollView key={id} className="flex-1" contentContainerClassName="pb-10">
         <Pressable
-          onPress={() => router.navigate("/(client)/videos")}
+          onPress={() => router.navigate(fromWorkout ? "/(client)/workout" : "/(client)/videos")}
           className="mx-5 mb-3 mt-4 flex-row items-center gap-3 self-start active:opacity-70"
           hitSlop={8}
         >
           <Ionicons name="chevron-back" size={22} color="#C9A227" />
-          <Text className="text-lg font-medium text-muted">{t("videos.title")}</Text>
+          <Text className="text-lg font-medium text-muted">{t(fromWorkout ? "dashboard.todayWorkout" : "videos.title")}</Text>
         </Pressable>
 
         {!video ? (

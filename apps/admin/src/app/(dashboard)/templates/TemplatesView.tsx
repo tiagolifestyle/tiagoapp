@@ -103,7 +103,13 @@ export function TemplatesView({
       for (const day of days ?? []) {
         const { data: newDay } = await supabase
           .from("workout_days")
-          .insert({ plan_id: newPlan.id, name: day.name, day_order: day.day_order, weekday: day.weekday })
+          .insert({
+            plan_id: newPlan.id,
+            name: day.name,
+            day_order: day.day_order,
+            weekday: day.weekday,
+            home_video_id: day.home_video_id ?? null,
+          })
           .select()
           .single();
 

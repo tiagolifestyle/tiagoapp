@@ -86,6 +86,8 @@ export interface WorkoutDay {
   name: string;
   day_order: number;
   weekday: number | null;
+  // Vídeo "Treino rápido em casa" deste dia (Vídeos de treino), ou null.
+  home_video_id?: string | null;
   created_at: string;
   updated_at: string;
 }

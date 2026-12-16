@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { WorkoutBuilder } from "./WorkoutBuilder";
+import type { HomeVideoOption } from "./types";
 
 export default async function WorkoutBuilderPage({ params }: { params: Promise<{ planId: string }> }) {
   const { planId } = await params;
@@ -16,6 +17,12 @@ export default async function WorkoutBuilderPage({ params }: { params: Promise<{
     .order("day_order", { ascending: true });
 
   const { data: library } = await supabase.from("exercises").select("*").order("name", { ascending: true });
+
+  // Vídeos para "Treino rápido em casa" (um por dia).
+  const { data: videos } = await supabase
+    .from("training_videos")
+    .select("id, title_pt, duration_seconds, published")
+    .order("title_pt", { ascending: true });
 
   let clientName: string | null = null;
   if (plan.client_id) {
@@ -37,6 +44,7 @@ export default async function WorkoutBuilderPage({ params }: { params: Promise<{
       plan={plan}
       initialDays={normalizedDays}
       library={library ?? []}
+      videos={(videos ?? []) as HomeVideoOption[]}
       clientName={clientName}
     />
   );
