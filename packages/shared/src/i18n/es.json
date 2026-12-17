@@ -114,7 +114,7 @@
     "startWorkout": "Iniciar entrenamiento",
     "markComplete": "Marcar como completado",
     "homeWorkout": "¿Hoy no puedes ir al gym? ¡Haz este entrenamiento rápido en casa!",
-    "completedToday": "Entrenamiento de hoy registrado",
+    "completedToday": "Completado hoy",
     "planVersion": "Versión {{version}}",
     "restDay": "Día de descanso",
     "load": "Carga",
