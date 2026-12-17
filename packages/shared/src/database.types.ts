@@ -249,6 +249,7 @@ export interface WorkoutCompletion {
   client_id: string;
   completed_at: string;
   created_at: string;
+  workout_day_id: string | null;
 }
 
 export interface PostpartumContentCard {

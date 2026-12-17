@@ -11,6 +11,7 @@ export * from "./specialDish";
 export * from "./openFoodFacts";
 export * from "./foodEmoji";
 export * from "./foodSwap";
+export * from "./muscleRecovery";
 export * from "./supabase/client";
 export * from "./i18n/resources";
 

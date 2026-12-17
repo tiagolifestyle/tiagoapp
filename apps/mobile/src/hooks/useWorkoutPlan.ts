@@ -172,10 +172,13 @@ export function useWorkoutPlan(clientId: string | undefined) {
     });
   }
 
-  async function markComplete() {
+  // dayId: o dia do plano concluído (para a recuperação muscular).
+  async function markComplete(dayId?: string) {
     if (!clientId || completedToday) return;
     setCompletedToday(true);
-    await supabase.from("workout_completions").insert({ client_id: clientId, completed_at: todayDate() });
+    await supabase
+      .from("workout_completions")
+      .insert({ client_id: clientId, completed_at: todayDate(), workout_day_id: dayId ?? null });
   }
 
   return { plan, loads, saveLoad, completedToday, markComplete, isLoading, refresh: load };

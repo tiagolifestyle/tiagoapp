@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useWorkoutPlan, type PlanDay } from "@/hooks/useWorkoutPlan";
 import { useExerciseAlternatives } from "@/hooks/useExerciseAlternatives";
+import { useMuscleRecovery } from "@/hooks/useMuscleRecovery";
 import { Card } from "@/components/Card";
 import { ExerciseRow } from "@/components/ExerciseRow";
 import { RmCalculatorButton } from "@/components/RmCalculatorButton";
@@ -14,6 +15,7 @@ import { PlanProgressButton } from "@/components/PlanProgressButton";
 import { Button } from "@/components/Button";
 import { VideosBar } from "@/components/VideosBar";
 import { HomeWorkoutBar } from "@/components/HomeWorkoutBar";
+import { MuscleRecoveryTile } from "@/components/MuscleRecoveryTile";
 
 // Ordem de exibição Segunda→Domingo; os valores são o índice de Date.getDay() (0=Domingo).
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -41,13 +43,29 @@ export default function WorkoutScreen() {
 
   const selectedDay = dayByWeekday.get(selectedWeekday) ?? null;
   const alternatives = useExerciseAlternatives(plan?.days.flatMap((day) => day.exercises.map((e) => e.exercise_id)) ?? []);
+  const recovery = useMuscleRecovery(profile?.id, plan);
+
+  function handleComplete() {
+    if (!selectedDay || completedToday) return;
+    recovery.addCompletion(selectedDay.id);
+    markComplete(selectedDay.id);
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <ScrollView
         className="flex-1 px-5"
         contentContainerClassName="gap-4 pb-10"
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} tintColor="#C9A227" />}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={() => {
+              refresh();
+              recovery.refresh();
+            }}
+            tintColor="#C9A227"
+          />
+        }
       >
         <View className="mt-4 mb-1 flex-row items-center justify-between">
           <Text className="text-2xl font-semibold text-foreground">{plan?.name ?? t("dashboard.todayWorkout")}</Text>
@@ -124,17 +142,26 @@ export default function WorkoutScreen() {
                 ))}
 
                 <View className="mt-3">
-                  <Button
-                    label={completedToday ? `✓ ${t("workout.completedToday")}` : t("workout.markComplete")}
-                    onPress={markComplete}
-                    disabled={completedToday}
-                    variant={completedToday ? "secondary" : "primary"}
-                  />
+                  <View className="flex-row gap-2">
+                    <View className="flex-1">
+                      <Button
+                        label={completedToday ? `✓ ${t("workout.completedToday")}` : t("workout.markComplete")}
+                        onPress={handleComplete}
+                        disabled={completedToday}
+                        variant={completedToday ? "secondary" : "primary"}
+                        style={{ paddingHorizontal: 12 }}
+                      />
+                    </View>
+                    <MuscleRecoveryTile muscles={recovery.muscles} now={recovery.now} />
+                  </View>
                   <HomeWorkoutBar videoId={selectedDay.home_video_id} />
                 </View>
               </Card>
             ) : (
-              <Text className="text-base text-muted">{t("workout.restDay")}</Text>
+              <View className="flex-row items-center gap-3">
+                <Text className="flex-1 text-base text-muted">{t("workout.restDay")}</Text>
+                <MuscleRecoveryTile muscles={recovery.muscles} now={recovery.now} />
+              </View>
             )}
           </>
         )}
