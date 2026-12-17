@@ -10,10 +10,21 @@ import { useDishesAccess } from "@/hooks/useSpecialDishes";
 import { supabase } from "@/lib/supabase";
 import { StatTile } from "@/components/StatTile";
 import { MealCard } from "@/components/MealCard";
+import { FoodSwapSheet } from "@/components/FoodSwapSheet";
 import { useMealSwaps } from "@/hooks/useMealSwaps";
 import { useMealAdjustments } from "@/hooks/useMealAdjustments";
 import { adjustedMeal, adjustmentFits, swapAsMeal } from "@/lib/dishDisplay";
-import { adjustmentKcalCut, mealTarget, parseMealKcal, pickText, sameTarget, type Food } from "@tiagolifestyle/shared";
+import {
+  adjustmentKcalCut,
+  mealTarget,
+  parseMealKcal,
+  pickText,
+  sameTarget,
+  swapOptions,
+  type Food,
+  type PlanItemLike,
+  type SwapResult,
+} from "@tiagolifestyle/shared";
 
 // Ordem de exibição Segunda→Domingo; os valores são o índice de Date.getDay() (0=Domingo).
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -98,17 +109,17 @@ export default function NutritionScreen() {
     },
     [adjustments, plan, validSwapFor]
   );
-  // Alimentos só são precisos para contar as calorias das refeições ajustadas.
+  // Alimentos: para contar as calorias das refeições ajustadas e para o "Trocar alimento".
   const [foods, setFoods] = useState<Food[] | null>(null);
   useEffect(() => {
-    if (adjustments.size === 0 || foods) return;
+    if (!plan || foods) return;
     supabase
       .from("foods")
       .select("*")
       .then(({ data }) => {
         if (data) setFoods(data as Food[]);
       });
-  }, [adjustments, foods]);
+  }, [plan, foods]);
 
   // Aviso amarelo: total de calorias do dia com os pratos do cliente, comparado com o dia do plano.
   // Só aparece quando o cliente mudou alguma refeição desse dia e a diferença passa 5% (mínimo 100 kcal).
@@ -142,6 +153,26 @@ export default function NutritionScreen() {
     return { total: Math.round(total), plan: Math.round(planKcal), diff, meals: swappedNames };
   }, [visibleMeals, validSwapFor, validAdjustmentFor, foods]);
   const weekdayNames = t("nutrition.dayTotalWeekdays", { returnObjects: true }) as string[];
+
+  // "Trocar alimento" (só para ver): que linhas das refeições do plano têm alternativas.
+  // As refeições trocadas pelo cliente ("O meu prato") ficam de fora.
+  const swapByItem = useMemo(() => {
+    const map = new Map<string, { item: PlanItemLike; result: SwapResult }>();
+    if (!foods) return map;
+    for (const meal of visibleMeals) {
+      if (validSwapFor(meal)) continue;
+      const adjusted = validAdjustmentFor(meal);
+      const shown = adjusted ? adjustedMeal(meal, adjusted.adjustment, t) : meal;
+      for (const item of shown.items) {
+        const result = swapOptions(item, foods);
+        if (result) map.set(item.id, { item, result });
+      }
+    }
+    return map;
+  }, [foods, visibleMeals, validSwapFor, validAdjustmentFor, t]);
+  const swappableItemIds = useMemo(() => new Set(swapByItem.keys()), [swapByItem]);
+  const [openSwapId, setOpenSwapId] = useState<string | null>(null);
+  const openSwap = openSwapId ? swapByItem.get(openSwapId) ?? null : null;
   const formatKcal = (value: number) => String(Math.abs(value)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
   const canCreateDish = (plan?.meals ?? []).some((meal) => parseMealKcal(meal.notes) != null);
@@ -283,6 +314,8 @@ export default function NutritionScreen() {
                       meal={adjustedMeal(meal, adjusted.adjustment, t)}
                       accentColor={MEAL_COLORS[index % MEAL_COLORS.length]}
                       badge={t("dishBuilder.adjusted")}
+                      swappableItemIds={swappableItemIds}
+                      onSwapItem={setOpenSwapId}
                       footer={
                         <View className="gap-2">
                           <Text className="text-xs text-muted">{t("dishBuilder.adjustedBecause", { meal: adjusted.source.name })}</Text>
@@ -299,7 +332,15 @@ export default function NutritionScreen() {
                   );
                 }
                 if (!swap) {
-                  return <MealCard key={meal.id} meal={meal} accentColor={MEAL_COLORS[index % MEAL_COLORS.length]} />;
+                  return (
+                    <MealCard
+                      key={meal.id}
+                      meal={meal}
+                      accentColor={MEAL_COLORS[index % MEAL_COLORS.length]}
+                      swappableItemIds={swappableItemIds}
+                      onSwapItem={setOpenSwapId}
+                    />
+                  );
                 }
                 // Prato especial ("Quero este prato"): o nome do prato e o modo de preparação.
                 const special = swap.special_dish ?? null;
@@ -345,6 +386,7 @@ export default function NutritionScreen() {
           </>
         )}
       </ScrollView>
+      <FoodSwapSheet item={openSwap?.item ?? null} result={openSwap?.result ?? null} onClose={() => setOpenSwapId(null)} />
     </SafeAreaView>
   );
 }

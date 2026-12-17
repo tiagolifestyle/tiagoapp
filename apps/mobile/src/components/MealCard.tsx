@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import { View, Text } from "react-native";
+import { View, Text, Pressable } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import type { PlanMeal } from "@/hooks/useNutritionPlan";
 import { useTheme } from "@/context/ThemeContext";
 import { darkenColor } from "@/lib/darkenColor";
@@ -19,9 +21,13 @@ interface MealCardProps {
   // Só para refeições trocadas pelo cliente ("O meu prato"): etiqueta por baixo do nome e parte de baixo.
   badge?: string;
   footer?: ReactNode;
+  // "Trocar alimento" (só para ver): ids das linhas com troca e o que fazer ao tocar no botão ⇄.
+  swappableItemIds?: Set<string>;
+  onSwapItem?: (itemId: string) => void;
 }
 
-export function MealCard({ meal, accentColor, badge, footer }: MealCardProps) {
+export function MealCard({ meal, accentColor, badge, footer, swappableItemIds, onSwapItem }: MealCardProps) {
+  const { t } = useTranslation();
   const time = formatTime(meal.time);
   const { theme } = useTheme();
   const isLight = theme === "light";
@@ -88,6 +94,18 @@ export function MealCard({ meal, accentColor, badge, footer }: MealCardProps) {
                       {item.quantity}
                       {item.unit ?? ""}
                     </Text>
+                  ) : null}
+                  {onSwapItem && swappableItemIds?.has(item.id) ? (
+                    <Pressable
+                      onPress={() => onSwapItem(item.id)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("nutrition.swapButton", { food: item.food_name })}
+                      className="ml-2 h-6 w-8 items-center justify-center rounded-full border-[1.5px] active:opacity-70"
+                      style={{ borderColor: "#C9A227", backgroundColor: "rgba(201,162,39,0.10)" }}
+                    >
+                      <Ionicons name="swap-horizontal" size={14} color="#C9A227" />
+                    </Pressable>
                   ) : null}
                 </View>
                 {item.notes ? (

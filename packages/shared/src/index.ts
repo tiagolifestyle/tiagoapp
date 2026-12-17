@@ -10,6 +10,7 @@ export * from "./mealAdjust";
 export * from "./specialDish";
 export * from "./openFoodFacts";
 export * from "./foodEmoji";
+export * from "./foodSwap";
 export * from "./supabase/client";
 export * from "./i18n/resources";
 
