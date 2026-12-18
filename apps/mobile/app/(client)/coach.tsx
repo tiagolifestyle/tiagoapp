@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { View, Text, FlatList, KeyboardAvoidingView, Platform, Pressable, Modal } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,6 +20,7 @@ export default function CoachScreen() {
   const [selected, setSelected] = useState<Message | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState<Message | null>(null);
+  const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
 
   function closeMenu() {
     setSelected(null);
@@ -62,16 +63,18 @@ export default function CoachScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <Text className="mt-4 px-5 text-2xl font-semibold text-foreground">{t("dashboard.coachMessages")}</Text>
 
+      {/* Lista invertida: abre na mensagem mais recente (em baixo). As conversas curtas ficam em cima, como antes. */}
       <FlatList
         className="flex-1 px-5"
-        contentContainerClassName="gap-3 py-4"
-        data={messages}
+        contentContainerClassName="grow justify-end py-2.5"
+        data={newestFirst}
+        inverted
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={
+        ListFooterComponent={
           hasOlder ? (
             <Pressable
               onPress={loadOlder}
-              className="flex-row items-center gap-1.5 self-center rounded-full border border-accent px-4 py-2 active:opacity-70"
+              className="my-1.5 flex-row items-center gap-1.5 self-center rounded-full border border-accent px-4 py-2 active:opacity-70"
             >
               <Ionicons name="chevron-up" size={14} color="#C9A227" />
               <Text className="text-xs font-semibold text-accent">{t("chat.loadOlder")}</Text>
@@ -80,25 +83,28 @@ export default function CoachScreen() {
         }
         renderItem={({ item }) => {
           const isMine = item.sender_id === profile?.id;
+          // Espaço entre mensagens dentro de cada linha (e não com "gap"), para a roda do rato chegar ao topo no computador.
           return (
-            <Pressable
-              disabled={!isMine}
-              onPress={() => setSelected(item)}
-              onLongPress={() => setSelected(item)}
-              className={`max-w-[80%] rounded-2xl px-4 py-3 ${isMine ? "self-end bg-accent active:opacity-80" : "self-start bg-surface"} ${
-                editing?.id === item.id ? "opacity-60" : ""
-              }`}
-            >
-              <Text className={isMine ? "text-background" : "text-foreground"}>{item.body}</Text>
-              {item.edited_at ? (
-                <Text
-                  className={`mt-0.5 text-right text-[11px] ${isMine ? "text-background" : "text-muted"}`}
-                  style={isMine ? { opacity: 0.7 } : undefined}
-                >
-                  {t("chat.edited")}
-                </Text>
-              ) : null}
-            </Pressable>
+            <View className="py-1.5">
+              <Pressable
+                disabled={!isMine}
+                onPress={() => setSelected(item)}
+                onLongPress={() => setSelected(item)}
+                className={`max-w-[80%] rounded-2xl px-4 py-3 ${isMine ? "self-end bg-accent active:opacity-80" : "self-start bg-surface"} ${
+                  editing?.id === item.id ? "opacity-60" : ""
+                }`}
+              >
+                <Text className={isMine ? "text-background" : "text-foreground"}>{item.body}</Text>
+                {item.edited_at ? (
+                  <Text
+                    className={`mt-0.5 text-right text-[11px] ${isMine ? "text-background" : "text-muted"}`}
+                    style={isMine ? { opacity: 0.7 } : undefined}
+                  >
+                    {t("chat.edited")}
+                  </Text>
+                ) : null}
+              </Pressable>
+            </View>
           );
         }}
       />
