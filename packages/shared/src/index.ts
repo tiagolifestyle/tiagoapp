@@ -12,6 +12,7 @@ export * from "./openFoodFacts";
 export * from "./foodEmoji";
 export * from "./foodSwap";
 export * from "./muscleRecovery";
+export * from "./strength";
 export * from "./supabase/client";
 export * from "./i18n/resources";
 

@@ -6,6 +6,8 @@ import type { Exercise } from "@tiagolifestyle/shared";
 import type { PlanExercise } from "@/hooks/useWorkoutPlan";
 import { THEME_VARS, useTheme } from "@/context/ThemeContext";
 import { RestTimerChip } from "@/components/RestTimerChip";
+import { StrengthButton } from "@/components/StrengthButton";
+import type { StrengthPoint } from "@tiagolifestyle/shared";
 
 interface ExerciseRowProps {
   item: PlanExercise;
@@ -14,6 +16,8 @@ interface ExerciseRowProps {
   onSaveLoad: (setIndex: number, value: string) => void;
   // Exercícios que o coach indicou como alternativa (Biblioteca de exercícios).
   alternatives?: Exercise[];
+  // Evolução de força (uma semana por ponto).
+  strength?: StrengthPoint[];
 }
 
 function ExerciseThumb({ exercise, size }: { exercise: Exercise; size: number }) {
@@ -63,7 +67,7 @@ function SetLoadBox({
   );
 }
 
-export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [] }: ExerciseRowProps) {
+export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [], strength = [] }: ExerciseRowProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [imageExpanded, setImageExpanded] = useState(false);
@@ -248,7 +252,10 @@ export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [] 
         ) : null}
 
         <View className="mt-2 gap-2">
-          <Text className="text-sm text-muted">{t("workout.load")} (kg):</Text>
+          <View className="flex-row items-center justify-between">
+            <Text className="text-sm text-muted">{t("workout.load")} (kg):</Text>
+            <StrengthButton exerciseName={item.exercise.name} points={strength} />
+          </View>
           <View className="flex-row flex-wrap gap-2">
             {Array.from({ length: item.sets ?? 0 }).map((_, setIndex) => (
               <SetLoadBox

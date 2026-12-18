@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useWorkoutPlan, type PlanDay } from "@/hooks/useWorkoutPlan";
 import { useExerciseAlternatives } from "@/hooks/useExerciseAlternatives";
 import { useMuscleRecovery } from "@/hooks/useMuscleRecovery";
+import { useStrengthHistory } from "@/hooks/useStrengthHistory";
 import { Card } from "@/components/Card";
 import { ExerciseRow } from "@/components/ExerciseRow";
 import { RmCalculatorButton } from "@/components/RmCalculatorButton";
@@ -44,6 +45,10 @@ export default function WorkoutScreen() {
   const selectedDay = dayByWeekday.get(selectedWeekday) ?? null;
   const alternatives = useExerciseAlternatives(plan?.days.flatMap((day) => day.exercises.map((e) => e.exercise_id)) ?? []);
   const recovery = useMuscleRecovery(profile?.id, plan);
+  const strength = useStrengthHistory(
+    profile?.id,
+    plan?.days.flatMap((day) => day.exercises.map((e) => e.exercise_id)) ?? []
+  );
 
   function handleComplete() {
     if (!selectedDay || completedToday) return;
@@ -62,6 +67,7 @@ export default function WorkoutScreen() {
             onRefresh={() => {
               refresh();
               recovery.refresh();
+              strength.refresh();
             }}
             tintColor="#C9A227"
           />
@@ -138,6 +144,7 @@ export default function WorkoutScreen() {
                     loads={loads[exercise.id] ?? []}
                     onSaveLoad={(setIndex, value) => saveLoad(exercise.id, setIndex, value)}
                     alternatives={alternatives.get(exercise.exercise_id)}
+                    strength={strength.history.get(exercise.exercise_id)}
                   />
                 ))}
 

@@ -154,7 +154,19 @@
       "hamstrings": "Isquiotibiales",
       "glutes": "Glúteos",
       "calves": "Gemelos"
-    }
+    },
+    "strengthButton": "Evolución",
+    "strengthOpen": "Ver evolución de fuerza",
+    "strengthTitle": "Evolución de fuerza",
+    "strengthGain_one": "fuerza en {{count}} semana",
+    "strengthGain_other": "fuerza en {{count}} semanas",
+    "strengthGainLoad_one": "peso en {{count}} semana",
+    "strengthGainLoad_other": "peso en {{count}} semanas",
+    "strengthBestReps": "🏆 mejor: × {{reps}} reps",
+    "strengthBest": "🏆 mejor peso",
+    "strengthTabOneRm": "Fuerza (1RM)",
+    "strengthTabLoad": "Peso máximo",
+    "strengthNote": "La fuerza (1RM) es una estimación del peso máximo para 1 repetición, calculada con el peso de cada serie y las repeticiones del plan."
   },
   "nutrition": {
     "breakfast": "Desayuno",

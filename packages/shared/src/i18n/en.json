@@ -154,7 +154,19 @@
       "hamstrings": "Hamstrings",
       "glutes": "Glutes",
       "calves": "Calves"
-    }
+    },
+    "strengthButton": "Progress",
+    "strengthOpen": "View strength progress",
+    "strengthTitle": "Strength progress",
+    "strengthGain_one": "strength in {{count}} week",
+    "strengthGain_other": "strength in {{count}} weeks",
+    "strengthGainLoad_one": "weight in {{count}} week",
+    "strengthGainLoad_other": "weight in {{count}} weeks",
+    "strengthBestReps": "🏆 best: × {{reps}} reps",
+    "strengthBest": "🏆 best weight",
+    "strengthTabOneRm": "Strength (1RM)",
+    "strengthTabLoad": "Max weight",
+    "strengthNote": "Strength (1RM) is an estimate of the most you could lift for 1 rep, based on each set's weight and the reps in your plan."
   },
   "nutrition": {
     "breakfast": "Breakfast",
