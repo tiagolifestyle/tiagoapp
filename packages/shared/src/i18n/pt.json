@@ -621,5 +621,14 @@
     "workoutBuilder": "Editor de treinos",
     "clientProfile": "Perfil do cliente",
     "privateNotes": "Notas privadas do coach"
+  },
+  "chat": {
+    "edit": "Editar",
+    "delete": "Apagar",
+    "cancel": "Cancelar",
+    "editing": "A editar a mensagem",
+    "deleteTitle": "Apagar esta mensagem?",
+    "deleteText": "Vai desaparecer para os dois.",
+    "edited": "editada"
   }
 }

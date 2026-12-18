@@ -621,5 +621,14 @@
     "workoutBuilder": "Workout builder",
     "clientProfile": "Client profile",
     "privateNotes": "Coach's private notes"
+  },
+  "chat": {
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "editing": "Editing message",
+    "deleteTitle": "Delete this message?",
+    "deleteText": "It will disappear for both of you.",
+    "edited": "edited"
   }
 }

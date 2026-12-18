@@ -52,5 +52,17 @@ export function useConversation(clientId: string | undefined) {
     await load();
   }
 
-  return { messages, isLoading, refresh: load, sendMessage };
+  // Só as próprias mensagens (a base de dados também o garante).
+  async function editMessage(messageId: string, body: string) {
+    if (!body.trim()) return;
+    await supabase.from("messages").update({ body: body.trim() }).eq("id", messageId);
+    await load();
+  }
+
+  async function deleteMessage(messageId: string) {
+    await supabase.from("messages").delete().eq("id", messageId);
+    await load();
+  }
+
+  return { messages, isLoading, refresh: load, sendMessage, editMessage, deleteMessage };
 }
