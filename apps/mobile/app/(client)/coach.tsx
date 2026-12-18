@@ -14,7 +14,7 @@ export default function CoachScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { profile } = useAuth();
-  const { messages, sendMessage, editMessage, deleteMessage } = useConversation(profile?.id);
+  const { messages, hasOlder, loadOlder, sendMessage, editMessage, deleteMessage } = useConversation(profile?.id);
   const [draft, setDraft] = useState("");
   // Mensagem própria tocada (abre o menu Editar / Apagar) e passo de confirmação do apagar.
   const [selected, setSelected] = useState<Message | null>(null);
@@ -67,6 +67,17 @@ export default function CoachScreen() {
         contentContainerClassName="gap-3 py-4"
         data={messages}
         keyExtractor={(item) => item.id}
+        ListHeaderComponent={
+          hasOlder ? (
+            <Pressable
+              onPress={loadOlder}
+              className="flex-row items-center gap-1.5 self-center rounded-full border border-accent px-4 py-2 active:opacity-70"
+            >
+              <Ionicons name="chevron-up" size={14} color="#C9A227" />
+              <Text className="text-xs font-semibold text-accent">{t("chat.loadOlder")}</Text>
+            </Pressable>
+          ) : null
+        }
         renderItem={({ item }) => {
           const isMine = item.sender_id === profile?.id;
           return (

@@ -629,6 +629,7 @@
     "editing": "Editing message",
     "deleteTitle": "Delete this message?",
     "deleteText": "It will disappear for both of you.",
-    "edited": "edited"
+    "edited": "edited",
+    "loadOlder": "See earlier messages"
   }
 }
