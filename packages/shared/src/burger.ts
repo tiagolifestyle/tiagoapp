@@ -35,6 +35,7 @@ export const DEFAULT_BURGER: BurgerConfig = {
 
 interface PartSpec {
   food: string; // name_pt do alimento na lista
+  aliases?: string[]; // nomes antigos do mesmo alimento (ex.: antes de mudar o nome na lista)
   grams: number; // quantidade normal
   step: number; // passo do − / + em "Quero outras quantidades"
   min: number;
@@ -76,10 +77,18 @@ const EXTRA: Record<BurgerExtra, PartSpec> = {
 };
 
 const SAUCE: Record<Exclude<BurgerSauce, "none">, PartSpec> = {
-  ketchup: { food: "Ketchup", grams: 15, step: 5, min: 0 },
+  ketchup: { food: "Ketchup 0% (sem açúcar adicionado)", aliases: ["Ketchup"], grams: 15, step: 5, min: 0 },
   mustard: { food: "Mostarda", grams: 10, step: 5, min: 0 },
   mayo: { food: "Maionese light", grams: 15, step: 5, min: 0 },
 };
+
+function specFood(spec: PartSpec, byName: Map<string, Food>): Food | undefined {
+  for (const name of [spec.food, ...(spec.aliases ?? [])]) {
+    const food = byName.get(name);
+    if (food) return food;
+  }
+  return undefined;
+}
 
 export interface BurgerPart {
   food: Food;
@@ -95,7 +104,7 @@ export function burgerParts(config: BurgerConfig, foods: Food[]): BurgerPart[] |
   const byName = new Map(foods.map((food) => [food.name_pt, food]));
   const parts: BurgerPart[] = [];
   const add = (spec: PartSpec) => {
-    const food = byName.get(spec.food);
+    const food = specFood(spec, byName);
     if (!food) return false;
     const same = parts.find((part) => part.food.id === food.id);
     if (same) {
@@ -206,14 +215,15 @@ export interface BurgerDrawing {
 }
 
 export function burgerDrawing(config: BurgerConfig, parts: BurgerPart[], grams?: Map<string, number>): BurgerDrawing {
-  const amount = (name: string) => {
-    const part = parts.find((candidate) => candidate.food.name_pt === name);
+  const amount = (spec: PartSpec) => {
+    const names = [spec.food, ...(spec.aliases ?? [])];
+    const part = parts.find((candidate) => names.includes(candidate.food.name_pt));
     if (!part) return 0;
     return grams?.get(part.food.id) ?? part.grams;
   };
   const cheeseSpec = config.cheese === "none" ? null : CHEESE[config.cheese];
-  const cheeseSlices = cheeseSpec ? Math.round(amount(cheeseSpec.food) / cheeseSpec.grams) : 0;
-  const breadGrams = config.bread === "none" ? amount(LETTUCE_BUN.food) : amount(BREAD[config.bread].food);
+  const cheeseSlices = cheeseSpec ? Math.round(amount(cheeseSpec) / cheeseSpec.grams) : 0;
+  const breadGrams = config.bread === "none" ? amount(LETTUCE_BUN) : amount(BREAD[config.bread]);
   return {
     bread: breadGrams > 0 ? config.bread : "none",
     meat: config.meat,
@@ -221,9 +231,9 @@ export function burgerDrawing(config: BurgerConfig, parts: BurgerPart[], grams?:
     cheeseSlices,
     extras: config.extras.filter((extra) => {
       // A alface pode estar junta com o "pão" de alface: conta a parte dos extras.
-      if (extra === "lettuce" && config.bread === "none") return amount(EXTRA.lettuce.food) > LETTUCE_BUN.grams;
-      return amount(EXTRA[extra].food) > 0;
+      if (extra === "lettuce" && config.bread === "none") return amount(EXTRA.lettuce) > LETTUCE_BUN.grams;
+      return amount(EXTRA[extra]) > 0;
     }),
-    sauce: config.sauce !== "none" && amount(SAUCE[config.sauce].food) > 0 ? config.sauce : "none",
+    sauce: config.sauce !== "none" && amount(SAUCE[config.sauce]) > 0 ? config.sauce : "none",
   };
 }
