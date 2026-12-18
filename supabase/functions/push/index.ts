@@ -4,6 +4,7 @@
 //
 //   { type: "message", message_id }        → avisa quem recebeu uma mensagem no chat
 //   { type: "renewals", dry_run?, force? }  → avisa clientes cujo "Ativo até" acaba em ≤3 dias (+ o coach)
+//   { type: "new_account", user_id }        → avisa o coach que alguém criou conta (fica à espera de ativação)
 //   { type: "test", user_id }               → notificação de teste para todos os aparelhos dessa pessoa
 //   { type: "setup" }                       → cria as chaves VAPID se ainda não existirem
 
@@ -12,6 +13,7 @@ import { generateVapidKeys, sendWebPush, type VapidKeys } from "./webpush.ts";
 import {
   messageForClient,
   messageForCoach,
+  newAccountForCoach,
   pickLocale,
   renewalForClient,
   renewalForCoach,
@@ -169,6 +171,30 @@ async function handleMessage(db: SupabaseClient, vapid: VapidKeys, messageId: st
   return { sent };
 }
 
+async function handleNewAccount(db: SupabaseClient, vapid: VapidKeys, userId: string) {
+  const { data: client } = await db
+    .from("clients")
+    .select("id, coach_id, status, profiles!clients_id_fkey(full_name)")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!client) return { sent: 0, reason: "client not found" };
+  if (client.status !== "inactive") return { sent: 0, reason: "already active" };
+
+  const profile = (Array.isArray(client.profiles) ? client.profiles[0] : client.profiles) as {
+    full_name: string | null;
+  } | null;
+  const text = newAccountForCoach(profile?.full_name?.trim() || "—");
+  let sent = 0;
+  for (const staffId of await staffRecipients(db, client.coach_id as string | null)) {
+    sent += await sendToUser(db, vapid, staffId, "coach", () => ({
+      ...text,
+      url: `/clients/${client.id}`,
+      tag: `new-account-${client.id}`,
+    }));
+  }
+  return { sent };
+}
+
 async function handleRenewals(db: SupabaseClient, vapid: VapidKeys, dryRun: boolean, force: boolean) {
   const now = lisbonNow();
   if (!force && now.hour !== RENEWAL_HOUR_LISBON) return { skipped: `hora em Lisboa: ${now.hour}` };
@@ -260,6 +286,8 @@ Deno.serve(async (req) => {
         return json(await handleMessage(db, config.vapid, String(body.message_id)));
       case "renewals":
         return json(await handleRenewals(db, config.vapid, Boolean(body.dry_run), Boolean(body.force)));
+      case "new_account":
+        return json(await handleNewAccount(db, config.vapid, String(body.user_id)));
       case "test": {
         const { data: profile } = await db.from("profiles").select("locale, role").eq("id", body.user_id).maybeSingle();
         const apps: App[] = ["client", "coach"];

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Redirect, Tabs } from "expo-router";
-import { ActivityIndicator, View, Text } from "react-native";
+import { ActivityIndicator, View, Text, Pressable, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import type { ClientStatus } from "@tiagolifestyle/shared";
+import { whatsAppUrl, type ClientStatus } from "@tiagolifestyle/shared";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/Button";
@@ -55,6 +55,21 @@ export default function ClientLayout() {
         <Ionicons name="lock-closed-outline" size={40} color="#C9A227" />
         <Text className="text-center text-xl font-semibold text-foreground">{t("account.inactiveTitle")}</Text>
         <Text className="text-center text-base text-muted">{t("account.inactiveMessage")}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            const name = profile?.full_name?.trim();
+            Linking.openURL(
+              whatsAppUrl(name ? t("account.inactiveWhatsapp", { name }) : t("account.inactiveWhatsappNoName"))
+            );
+          }}
+          className="w-full flex-row items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3.5 active:opacity-80"
+        >
+          <Ionicons name="logo-whatsapp" size={20} color="#0B0B0F" />
+          <Text className="text-base font-semibold" style={{ color: "#0B0B0F" }}>
+            {t("account.inactiveWhatsappButton")}
+          </Text>
+        </Pressable>
         <Button label={t("auth.logout")} variant="ghost" onPress={signOut} />
       </View>
     );

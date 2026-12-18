@@ -353,7 +353,10 @@
   },
   "account": {
     "inactiveTitle": "Conta inativa",
-    "inactiveMessage": "A tua subscrição não está ativa. Fala com o teu coach para renovares o plano e voltares a ter acesso aos teus dados."
+    "inactiveMessage": "A tua conta não está ativa. Fala com o Tiago no WhatsApp para ativares o teu plano e teres acesso à app.",
+    "inactiveWhatsappButton": "Falar com o Tiago no WhatsApp",
+    "inactiveWhatsapp": "Olá Tiago! Chamo-me {{name}} e quero ativar o meu plano na app TiagoLifeStyle.",
+    "inactiveWhatsappNoName": "Olá Tiago! Quero ativar o meu plano na app TiagoLifeStyle."
   },
   "postpartum": {
     "tileLabel": "Pós-parto",

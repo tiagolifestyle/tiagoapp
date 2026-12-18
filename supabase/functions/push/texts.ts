@@ -76,6 +76,10 @@ export function messageForCoach(clientName: string) {
   return { title: `Nova mensagem de ${clientName}`, body: "Toca para abrir a conversa." };
 }
 
+export function newAccountForCoach(name: string) {
+  return { title: `🆕 Nova conta: ${name}`, body: "Está à espera de ativação. Toca para abrir a ficha no admin." };
+}
+
 export function testNotification(locale: Locale) {
   const bodies: Record<Locale, string> = {
     pt: "As notificações estão a funcionar ✅",
