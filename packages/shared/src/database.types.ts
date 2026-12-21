@@ -321,6 +321,8 @@ export interface SpecialDish {
   preparation_single_pt: string | null;
   preparation_single_es: string | null;
   preparation_single_en: string | null;
+  // Sobremesa para a família: em quantas partes se divide a receita (ex.: [6, 8]); vazio = prato de 1 pessoa.
+  servings?: number[] | null;
   created_at: string;
   updated_at: string;
 }
@@ -565,7 +567,24 @@ export interface MealAdjustment {
   client_id: string;
   meal_id: string;
   source_meal_id: string;
+  // O ajuste veio de um prato trocado ("swap") ou de uma sobremesa ("dessert").
+  source_kind?: "swap" | "dessert";
   items: AdjustedItem[];
+  created_at: string;
+  updated_at: string;
+}
+
+// Sobremesa (receita para a família) que o cliente junta a uma refeição do plano: come 1/servings da receita.
+export interface MealDessert {
+  id: string;
+  client_id: string;
+  meal_id: string;
+  special_dish_id: string;
+  servings: number;
+  choice: Record<string, string>;
+  option_name: { pt: string | null; es: string | null; en: string | null } | null;
+  totals: MacroTotals;
+  special_dish?: Pick<SpecialDish, "id" | "name_pt" | "name_es" | "name_en"> | null;
   created_at: string;
   updated_at: string;
 }

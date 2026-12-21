@@ -1,7 +1,15 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { FOOD_GROUPS, specialDishPortion, type Food, type SpecialDishIngredient, type SpecialDishItem } from "@tiagolifestyle/shared";
+import {
+  FOOD_GROUPS,
+  recipePortion,
+  servingFraction,
+  specialDishPortion,
+  type Food,
+  type SpecialDishIngredient,
+  type SpecialDishItem,
+} from "@tiagolifestyle/shared";
 import { GROUP_LABELS } from "../foods/FoodFormModal";
 
 type Lang = "pt" | "es" | "en";
@@ -89,7 +97,8 @@ export function rowsToItems(rows: PortionRow[]): { items: Omit<SpecialDishItem, 
 }
 
 // Calorias e macros de 1 porção (com a 1.ª opção de cada alternativa), ou null se ainda faltar algo.
-export function portionTotals(rows: PortionRow[], foods: Food[]) {
+// Receita para a família: os ingredientes são da receita inteira e a porção é a mais pequena (receita ÷ porções).
+export function portionTotals(rows: PortionRow[], foods: Food[], familyServings: number | null = null) {
   const { items, error } = rowsToItems(rows);
   if (error || items.length === 0) return null;
   const byId = new Map(foods.map((food) => [food.id, food]));
@@ -102,6 +111,7 @@ export function portionTotals(rows: PortionRow[], foods: Food[]) {
     food: byId.get(item.food_id)!,
   })) as SpecialDishIngredient[];
   if (ingredients.some((item) => !item.food)) return null;
+  if (familyServings != null) return recipePortion(ingredients, familyServings);
   return specialDishPortion(ingredients).totals;
 }
 
@@ -112,11 +122,14 @@ interface DishPortionEditorProps {
   rows: PortionRow[];
   foods: Food[];
   onChange: (rows: PortionRow[]) => void;
+  // Receita para a família: número de porções da porção mais pequena (ex.: 8). Sem isto, é 1 porção.
+  familyServings?: number | null;
 }
 
-export function DishPortionEditor({ rows, foods, onChange }: DishPortionEditorProps) {
+export function DishPortionEditor({ rows, foods, onChange, familyServings = null }: DishPortionEditorProps) {
   const sortedFoods = [...foods].sort((a, b) => a.name_pt.localeCompare(b.name_pt, "pt"));
-  const totals = portionTotals(rows, foods);
+  const family = familyServings != null;
+  const totals = portionTotals(rows, foods, familyServings);
 
   function update(key: string, patch: Partial<PortionRow>) {
     onChange(rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
@@ -133,12 +146,21 @@ export function DishPortionEditor({ rows, foods, onChange }: DishPortionEditorPr
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border p-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-accent">Ingredientes de 1 porção</p>
-        <p className="mt-1 text-xs leading-5 text-muted">
-          Escolhidos da lista de Alimentos. Com ingredientes, o cliente pode pôr o prato no plano dele e a app ajusta os gramas. As calorias e
-          macros do prato passam a ser calculadas sozinhas. Só mudam os ingredientes marcados &quot;A app ajusta&quot;. Ingredientes com a mesma
-          alternativa (ex.: Queijo) são opções: o cliente escolhe uma.
+        <p className="text-xs font-semibold uppercase tracking-wide text-accent">
+          {family ? "Ingredientes da receita inteira" : "Ingredientes de 1 porção"}
         </p>
+        {family ? (
+          <p className="mt-1 text-xs leading-5 text-muted">
+            Escolhidos da lista de Alimentos. Escreve as quantidades da receita inteira (a travessa toda). A app divide pelas porções e o
+            cliente junta a sua porção a uma refeição. Ingredientes com a mesma alternativa (ex.: Adoçante) são opções: o cliente escolhe uma.
+          </p>
+        ) : (
+          <p className="mt-1 text-xs leading-5 text-muted">
+            Escolhidos da lista de Alimentos. Com ingredientes, o cliente pode pôr o prato no plano dele e a app ajusta os gramas. As calorias e
+            macros do prato passam a ser calculadas sozinhas. Só mudam os ingredientes marcados &quot;A app ajusta&quot;. Ingredientes com a mesma
+            alternativa (ex.: Queijo) são opções: o cliente escolhe uma.
+          </p>
+        )}
       </div>
 
       {rows.map((row, index) => {
@@ -173,15 +195,17 @@ export function DishPortionEditor({ rows, foods, onChange }: DishPortionEditorPr
                   value={row.grams}
                   onChange={(e) => update(row.key, { grams: e.target.value })}
                   className={`${smallInput} w-16 text-right`}
-                  aria-label="Gramas (1 pessoa)"
+                  aria-label={family ? "Gramas (receita inteira)" : "Gramas (1 pessoa)"}
                 />
                 <span className="text-xs text-muted">{food?.unit ?? "g"}</span>
               </div>
-              <label className="flex items-center gap-1.5 text-xs text-foreground">
-                <input type="checkbox" checked={row.adjustable} onChange={(e) => update(row.key, { adjustable: e.target.checked })} />
-                A app ajusta
-              </label>
-              {row.adjustable ? (
+              {family ? null : (
+                <label className="flex items-center gap-1.5 text-xs text-foreground">
+                  <input type="checkbox" checked={row.adjustable} onChange={(e) => update(row.key, { adjustable: e.target.checked })} />
+                  A app ajusta
+                </label>
+              )}
+              {row.adjustable && !family ? (
                 <div className="flex items-center gap-1 text-xs text-muted">
                   <input
                     inputMode="decimal"
@@ -273,7 +297,8 @@ export function DishPortionEditor({ rows, foods, onChange }: DishPortionEditorPr
 
       {totals ? (
         <p className="text-xs text-foreground">
-          <span className="font-semibold">1 porção:</span> {totals.kcal} kcal · P {totals.protein} g · HC {totals.carbs} g · G {totals.fat} g
+          <span className="font-semibold">{family ? `1 porção (${servingFraction(familyServings)} da travessa):` : "1 porção:"}</span>{" "}
+          {totals.kcal} kcal · P {totals.protein} g · HC {totals.carbs} g · G {totals.fat} g
           <span className="text-muted"> (com a 1.ª opção de cada alternativa)</span>
         </p>
       ) : null}

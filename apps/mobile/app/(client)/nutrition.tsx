@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { View, Text, ScrollView, Pressable, RefreshControl, Linking } from "react-native";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,8 @@ import { MealCard } from "@/components/MealCard";
 import { FoodSwapSheet } from "@/components/FoodSwapSheet";
 import { useMealSwaps } from "@/hooks/useMealSwaps";
 import { useMealAdjustments } from "@/hooks/useMealAdjustments";
+import { useMealDesserts } from "@/hooks/useMealDesserts";
+import { DessertBlock } from "@/components/DessertBlock";
 import { adjustedMeal, adjustmentFits, swapAsMeal } from "@/lib/dishDisplay";
 import {
   adjustmentKcalCut,
@@ -38,6 +40,7 @@ export default function NutritionScreen() {
   const { plan, isLoading, refresh } = useNutritionPlan(profile?.id);
   const { swaps, refresh: refreshSwaps, removeSwaps } = useMealSwaps(profile?.id);
   const { adjustments, refresh: refreshAdjustments, removeAdjustments } = useMealAdjustments(profile?.id);
+  const { desserts, refresh: refreshDesserts, removeDesserts } = useMealDesserts(profile?.id);
   const { locked: dishesLocked, pointsRequired: dishesPointsRequired, refresh: refreshDishesAccess } = useDishesAccess(
     profile?.id
   );
@@ -48,7 +51,8 @@ export default function NutritionScreen() {
       refreshDishesAccess();
       refreshSwaps();
       refreshAdjustments();
-    }, [refreshDishesAccess, refreshSwaps, refreshAdjustments])
+      refreshDesserts();
+    }, [refreshDishesAccess, refreshSwaps, refreshAdjustments, refreshDesserts])
   );
   const weekdayLabels = t("workout.weekdaysShort", { returnObjects: true }) as string[];
   const [selectedWeekday, setSelectedWeekday] = useState(() => new Date().getDay());
@@ -98,16 +102,18 @@ export default function NutritionScreen() {
   useEffect(() => {
     if (staleSwapIds.length > 0) removeSwaps(staleSwapIds);
   }, [staleSwapIds, removeSwaps]);
-  // Ajuste aceite noutra refeição: só vale enquanto o prato que o causou estiver ativo e o plano não mudou.
+  // Ajuste aceite noutra refeição: só vale enquanto o prato (ou a sobremesa) que o causou estiver ativo e o plano não mudou.
   const validAdjustmentFor = useCallback(
     (meal: PlanMeal) => {
       const adjustment = adjustments.get(meal.id);
       if (!adjustment || !plan) return null;
       const source = plan.meals.find((item) => item.id === adjustment.source_meal_id);
-      if (!source || !validSwapFor(source) || !adjustmentFits(meal, adjustment)) return null;
-      return { adjustment, source };
+      const fromDessert = adjustment.source_kind === "dessert";
+      const sourceActive = source ? (fromDessert ? desserts.has(source.id) : !!validSwapFor(source)) : false;
+      if (!source || !sourceActive || !adjustmentFits(meal, adjustment)) return null;
+      return { adjustment, source, fromDessert };
     },
-    [adjustments, plan, validSwapFor]
+    [adjustments, plan, validSwapFor, desserts]
   );
   // Alimentos: para contar as calorias das refeições ajustadas e para o "Trocar alimento".
   const [foods, setFoods] = useState<Food[] | null>(null);
@@ -127,10 +133,17 @@ export default function NutritionScreen() {
     let planKcal = 0;
     let total = 0;
     const swappedNames: string[] = [];
+    const dessertNames: string[] = [];
     for (const meal of visibleMeals) {
       const kcal = parseMealKcal(meal.notes);
       if (kcal == null) return null;
       planKcal += kcal;
+      // A sobremesa junta-se à refeição: soma-se ao que a refeição já tem.
+      const dessert = desserts.get(meal.id);
+      if (dessert) {
+        total += Number(dessert.totals.kcal);
+        dessertNames.push(meal.name);
+      }
       const swap = validSwapFor(meal);
       if (swap) {
         total += swap.totals.kcal;
@@ -147,11 +160,11 @@ export default function NutritionScreen() {
       }
       total += kcal;
     }
-    if (swappedNames.length === 0 || planKcal <= 0) return null;
+    if ((swappedNames.length === 0 && dessertNames.length === 0) || planKcal <= 0) return null;
     const diff = Math.round(total - planKcal);
     if (Math.abs(diff) < Math.max(100, 0.05 * planKcal)) return null;
-    return { total: Math.round(total), plan: Math.round(planKcal), diff, meals: swappedNames };
-  }, [visibleMeals, validSwapFor, validAdjustmentFor, foods]);
+    return { total: Math.round(total), plan: Math.round(planKcal), diff, meals: swappedNames, dessertMeals: dessertNames };
+  }, [visibleMeals, validSwapFor, validAdjustmentFor, foods, desserts]);
   const weekdayNames = t("nutrition.dayTotalWeekdays", { returnObjects: true }) as string[];
 
   // "Trocar alimento" (só para ver): que linhas das refeições do plano têm alternativas.
@@ -174,6 +187,34 @@ export default function NutritionScreen() {
   const [openSwapId, setOpenSwapId] = useState<string | null>(null);
   const openSwap = openSwapId ? swapByItem.get(openSwapId) ?? null : null;
   const formatKcal = (value: number) => String(Math.abs(value)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+  // Sobremesa juntada a esta refeição (no fundo do cartão, depois do que já lá está).
+  const dessertFooter = (meal: PlanMeal, accentColor: string) => {
+    const dessert = desserts.get(meal.id);
+    if (!dessert) return null;
+    return (
+      <DessertBlock
+        dessert={dessert}
+        accentColor={accentColor}
+        onOpenRecipe={() => router.navigate({ pathname: "/(client)/dishes", params: { dish: dessert.special_dish_id } })}
+        onRemove={async () => {
+          await removeDesserts([meal.id]);
+          refreshAdjustments();
+        }}
+      />
+    );
+  };
+  const withDessert = (meal: PlanMeal, accentColor: string, footer: ReactNode) => {
+    const dessert = dessertFooter(meal, accentColor);
+    if (!dessert) return footer;
+    if (!footer) return dessert;
+    return (
+      <View className="gap-3">
+        {footer}
+        {dessert}
+      </View>
+    );
+  };
 
   const canCreateDish = (plan?.meals ?? []).some((meal) => parseMealKcal(meal.notes) != null);
   const hasShoppingList = (plan?.shopping_list ?? []).some((category) => category.items.length > 0);
@@ -283,9 +324,16 @@ export default function NutritionScreen() {
                     plan: formatKcal(dayTotalWarning.plan),
                   })}
                 </Text>
-                <Text className="text-xs leading-[17px] text-muted">
-                  {t("nutrition.dayTotalBecause", { meals: dayTotalWarning.meals.join(", ") })}
-                </Text>
+                {dayTotalWarning.meals.length > 0 ? (
+                  <Text className="text-xs leading-[17px] text-muted">
+                    {t("nutrition.dayTotalBecause", { meals: dayTotalWarning.meals.join(", ") })}
+                  </Text>
+                ) : null}
+                {dayTotalWarning.dessertMeals.length > 0 ? (
+                  <Text className="text-xs leading-[17px] text-muted">
+                    {t("dessert.dayTotalBecause", { meals: dayTotalWarning.dessertMeals.join(", ") })}
+                  </Text>
+                ) : null}
               </View>
             ) : null}
 
@@ -307,18 +355,25 @@ export default function NutritionScreen() {
               visibleMeals.map((meal, index) => {
                 const swap = validSwapFor(meal);
                 const adjusted = swap ? null : validAdjustmentFor(meal);
+                const mealColor = MEAL_COLORS[index % MEAL_COLORS.length];
                 if (adjusted) {
                   return (
                     <MealCard
                       key={meal.id}
                       meal={adjustedMeal(meal, adjusted.adjustment, t)}
-                      accentColor={MEAL_COLORS[index % MEAL_COLORS.length]}
+                      accentColor={mealColor}
                       badge={t("dishBuilder.adjusted")}
                       swappableItemIds={swappableItemIds}
                       onSwapItem={setOpenSwapId}
-                      footer={
+                      footer={withDessert(
+                        meal,
+                        mealColor,
                         <View className="gap-2">
-                          <Text className="text-xs text-muted">{t("dishBuilder.adjustedBecause", { meal: adjusted.source.name })}</Text>
+                          <Text className="text-xs text-muted">
+                            {t(adjusted.fromDessert ? "dessert.adjustedBecause" : "dishBuilder.adjustedBecause", {
+                              meal: adjusted.source.name,
+                            })}
+                          </Text>
                           <Pressable
                             onPress={() => removeAdjustments([meal.id])}
                             className="flex-row items-center gap-1.5 self-start active:opacity-70"
@@ -327,7 +382,7 @@ export default function NutritionScreen() {
                             <Text className="text-[13px] text-muted underline">{t("dishBuilder.undoAdjust")}</Text>
                           </Pressable>
                         </View>
-                      }
+                      )}
                     />
                   );
                 }
@@ -336,9 +391,10 @@ export default function NutritionScreen() {
                     <MealCard
                       key={meal.id}
                       meal={meal}
-                      accentColor={MEAL_COLORS[index % MEAL_COLORS.length]}
+                      accentColor={mealColor}
                       swappableItemIds={swappableItemIds}
                       onSwapItem={setOpenSwapId}
+                      footer={withDessert(meal, mealColor, null)}
                     />
                   );
                 }
@@ -353,7 +409,9 @@ export default function NutritionScreen() {
                     meal={swapAsMeal(meal, swap, t, i18n.language)}
                     accentColor="#3FAE6E"
                     badge={specialName ? t("dishBuilder.myDishNamed", { name: specialName }) : t("dishBuilder.myDish")}
-                    footer={
+                    footer={withDessert(
+                      meal,
+                      "#3FAE6E",
                       <View className="gap-2">
                         <Text className="text-xs text-muted">
                           {t("dishBuilder.totalsLine", { ...swap.totals })}
@@ -378,7 +436,7 @@ export default function NutritionScreen() {
                           <Text className="text-[13px] text-muted underline">{t("dishBuilder.undo")}</Text>
                         </Pressable>
                       </View>
-                    }
+                    )}
                   />
                 );
               })

@@ -8,6 +8,7 @@ export * from "./dishBuilder";
 export * from "./burger";
 export * from "./mealAdjust";
 export * from "./specialDish";
+export * from "./dessert";
 export * from "./openFoodFacts";
 export * from "./foodEmoji";
 export * from "./foodSwap";

@@ -41,6 +41,15 @@ function initialTexts(dish: SpecialDish | null, lang: Lang): LocalizedTexts {
   };
 }
 
+// Porções da receita para a família (ex.: "6, 8"): 1 a 4 números inteiros maiores que 1, do menor para o maior.
+function parseServings(value: string): number[] | null {
+  const parts = value.split(/[\s,;/]+/).filter(Boolean);
+  const numbers = parts.map((part) => Number(part));
+  if (numbers.length === 0 || numbers.some((n) => !Number.isInteger(n) || n < 2 || n > 50)) return null;
+  const unique = [...new Set(numbers)].sort((a, b) => a - b);
+  return unique.length <= 4 ? unique : null;
+}
+
 function parseOptionalNumber(value: string) {
   const trimmed = value.trim().replace(",", ".");
   if (trimmed === "") return null;
@@ -73,6 +82,9 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
   const [foods, setFoods] = useState<Food[]>([]);
   const [rows, setRows] = useState<PortionRow[]>([]);
   const [rowsLoaded, setRowsLoaded] = useState(false);
+  // Receita para a família (sobremesas grandes): ingredientes da receita inteira e porções (ex.: 1/6 ou 1/8).
+  const [familyRecipe, setFamilyRecipe] = useState((dish?.servings?.length ?? 0) > 0);
+  const [servingsText, setServingsText] = useState(dish?.servings?.length ? dish.servings.join(", ") : "6, 8");
 
   useEffect(() => {
     let active = true;
@@ -96,8 +108,13 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
     };
   }, [dish]);
 
+  const isFamily = category === "dessert" && familyRecipe;
+  const servings = isFamily ? parseServings(servingsText) : null;
+  const familyServings = servings ? servings[servings.length - 1] : null;
+
   // Com ingredientes, as calorias e macros do prato são calculadas sozinhas.
-  const computed = portionTotals(rows, foods);
+  // Receita para a família: a receita inteira a dividir pela porção mais pequena.
+  const computed = isFamily ? (familyServings != null ? portionTotals(rows, foods, familyServings) : null) : portionTotals(rows, foods);
 
   function updateText(lang: Lang, field: keyof LocalizedTexts, value: string) {
     setTexts((prev) => ({ ...prev, [lang]: { ...prev[lang], [field]: value } }));
@@ -123,7 +140,12 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
   }
 
   async function handleSave() {
-    const portion = rowsToItems(rows);
+    if (isFamily && !servings) {
+      setError("Porções: escreve de 1 a 4 números maiores que 1 (ex.: 6, 8).");
+      return;
+    }
+    // Na receita para a família a app não ajusta os gramas: a porção é fixa.
+    const portion = rowsToItems(isFamily ? rows.map((row) => ({ ...row, adjustable: false })) : rows);
     if (portion.error) {
       setError(portion.error);
       return;
@@ -136,6 +158,7 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
     const payload = {
       category,
       image_url: imageUrl || null,
+      servings: isFamily ? servings : null,
       ...(computed
         ? { calories: computed.kcal, protein_g: computed.protein, carbs_g: computed.carbs, fat_g: computed.fat }
         : {
@@ -231,6 +254,24 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
             </select>
           </Field>
 
+          {category === "dessert" ? (
+            <div className="flex flex-col gap-2 rounded-xl border border-border p-4">
+              <label className="flex items-center gap-2 text-sm text-foreground">
+                <input type="checkbox" checked={familyRecipe} onChange={(e) => setFamilyRecipe(e.target.checked)} />
+                Receita para a família (sobremesa)
+              </label>
+              <p className="text-xs leading-5 text-muted">
+                Para doces grandes: escreves os ingredientes da receita inteira e o cliente escolhe a sua porção da travessa. A sobremesa junta-se a
+                uma refeição dele (não a troca).
+              </p>
+              {familyRecipe ? (
+                <Field label="Porções da travessa (ex.: 6, 8)">
+                  <input value={servingsText} onChange={(e) => setServingsText(e.target.value)} className={inputClass} />
+                </Field>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Field label="Calorias">
               <input
@@ -269,10 +310,16 @@ export function DishFormModal({ dish, onClose, onSaved }: DishFormModalProps) {
               />
             </Field>
           </div>
-          {computed ? <p className="-mt-2 text-xs text-muted">Calculadas sozinhas a partir dos ingredientes de 1 porção.</p> : null}
+          {computed ? (
+            <p className="-mt-2 text-xs text-muted">
+              {isFamily && familyServings != null
+                ? `Calculadas sozinhas: receita inteira ÷ ${familyServings} porções (a porção mais pequena).`
+                : "Calculadas sozinhas a partir dos ingredientes de 1 porção."}
+            </p>
+          ) : null}
 
           {rowsLoaded ? (
-            <DishPortionEditor rows={rows} foods={foods} onChange={setRows} />
+            <DishPortionEditor rows={rows} foods={foods} onChange={setRows} familyServings={isFamily ? familyServings : null} />
           ) : (
             <p className="text-xs text-muted">A carregar os ingredientes…</p>
           )}

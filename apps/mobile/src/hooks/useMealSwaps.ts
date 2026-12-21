@@ -30,7 +30,12 @@ export function useMealSwaps(clientId: string | undefined) {
       });
       await supabase.from("meal_swaps").delete().eq("client_id", clientId).in("meal_id", mealIds);
       // Os ajustes que estes pratos causaram noutras refeições também saem.
-      await supabase.from("meal_adjustments").delete().eq("client_id", clientId).in("source_meal_id", mealIds);
+      await supabase
+        .from("meal_adjustments")
+        .delete()
+        .eq("client_id", clientId)
+        .eq("source_kind", "swap")
+        .in("source_meal_id", mealIds);
     },
     [clientId]
   );

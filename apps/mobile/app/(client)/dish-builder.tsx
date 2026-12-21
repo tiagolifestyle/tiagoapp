@@ -271,7 +271,7 @@ export default function DishBuilderScreen() {
         // Nunca em refeições que o cliente já trocou, nem nas que já têm um ajuste de outro prato.
         if (swaps.has(meal.id)) return false;
         const adjustment = adjustments.get(meal.id);
-        return !adjustment || resultMealIds.has(adjustment.source_meal_id);
+        return !adjustment || ((adjustment.source_kind ?? "swap") === "swap" && resultMealIds.has(adjustment.source_meal_id));
       });
       return planCompensation(excess, others, foods);
     });
@@ -328,7 +328,12 @@ export default function DishBuilderScreen() {
     // Ajustes antigos ligados a estas refeições saem (a refeição foi trocada, ou o prato que os causou mudou).
     const mealIds = results.map((result) => result.meal.id);
     await supabase.from("meal_adjustments").delete().eq("client_id", profile.id).in("meal_id", mealIds);
-    await supabase.from("meal_adjustments").delete().eq("client_id", profile.id).in("source_meal_id", mealIds);
+    await supabase
+      .from("meal_adjustments")
+      .delete()
+      .eq("client_id", profile.id)
+      .eq("source_kind", "swap")
+      .in("source_meal_id", mealIds);
     if (withAdjust) {
       const rows: { client_id: string; meal_id: string; source_meal_id: string; items: AdjustedItem[] }[] = [];
       results.forEach((result, index) => {

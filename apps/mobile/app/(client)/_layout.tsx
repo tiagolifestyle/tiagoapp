@@ -132,6 +132,7 @@ export default function ClientLayout() {
       <Tabs.Screen name="videos" options={{ href: null }} />
       <Tabs.Screen name="video" options={{ href: null }} />
       <Tabs.Screen name="dish-builder" options={{ href: null }} />
+      <Tabs.Screen name="dessert" options={{ href: null }} />
     </Tabs>
   );
 }

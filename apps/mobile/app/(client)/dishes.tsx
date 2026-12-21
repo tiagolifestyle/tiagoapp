@@ -6,9 +6,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import {
   chosenIngredients,
+  isFamilyRecipe,
   parseMealKcal,
   pickFoodName,
   pickText,
+  plainFoodName,
+  recipePortion,
+  recipePortionTable,
+  recipeServings,
+  servingFraction,
   specialDishGroups,
   specialDishPortion,
   type SpecialDish,
@@ -41,6 +47,172 @@ function formatNumber(value: number | null) {
 function splitIngredient(line: string): [string, string | null] {
   const match = line.match(/^(.*?)\s+[-–—]\s+(.+)$/);
   return match ? [match[1], match[2]] : [line, null];
+}
+
+function lowerFirst(text: string) {
+  return text ? text.charAt(0).toLocaleLowerCase() + text.slice(1) : text;
+}
+
+// Sobremesa para a família (ex.: Aletria): a receita inteira e a porção do cliente (ex.: 1/6 ou 1/8 da travessa).
+function DessertDetail({ dish, onBack }: { dish: SpecialDish; onBack: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { profile } = useAuth();
+  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState<"sent" | "error" | null>(null);
+
+  const locale = i18n.language;
+  const { plan } = useNutritionPlan(profile?.id);
+  const { ingredients: items } = useSpecialDishIngredients(dish.id);
+  const groups = useMemo(() => specialDishGroups(items), [items]);
+  const servings = useMemo(() => recipeServings(dish), [dish]);
+  const smallest = servings[servings.length - 1];
+  const portion = useMemo(() => (items.length > 0 ? recipePortion(items, smallest) : null), [items, smallest]);
+  const table = useMemo(() => (items.length > 0 ? recipePortionTable(items, servings) : []), [items, servings]);
+  // A sobremesa junta-se a uma refeição do plano: basta o cliente ter refeições com dia da semana.
+  const canAddToPlan = items.length > 0 && (plan?.meals ?? []).some((meal) => meal.weekday != null);
+
+  const name = pickLocalized(dish, "name", locale);
+  const preparation = pickLocalized(dish, "preparation", locale);
+  const notes = pickLocalized(dish, "notes", locale);
+  const extras = pickLocalized(dish, "spices", locale);
+  const firstOption = chosenIngredients(items).find((item) => groups[0]?.options.some((option) => option.id === item.id));
+  const stats = portion
+    ? { calories: portion.kcal, protein: portion.protein, carbs: portion.carbs, fat: portion.fat }
+    : { calories: dish.calories, protein: dish.protein_g, carbs: dish.carbs_g, fat: dish.fat_g };
+
+  async function handleWant() {
+    if (!profile) return;
+    if (canAddToPlan) {
+      router.navigate({ pathname: "/(client)/dessert", params: { dish: dish.id } });
+      return;
+    }
+    setSending(true);
+    const ok = await requestDish(profile.id, t("dishes.wantMessage", { name }));
+    setStatus(ok ? "sent" : "error");
+    setSending(false);
+  }
+
+  return (
+    <>
+      <Button label={t("common.back")} variant="ghost" onPress={onBack} />
+      {dish.image_url ? (
+        <Image source={{ uri: dish.image_url }} className="h-56 w-full rounded-3xl bg-surface-elevated" resizeMode="cover" />
+      ) : null}
+      <View className="gap-1">
+        <Text className="text-2xl font-semibold text-foreground">{name}</Text>
+        <Text className="text-sm text-muted">{t("dessert.familyNote")}</Text>
+      </View>
+
+      <View className="flex-row gap-3">
+        <StatTile label={t("nutrition.calories")} value={formatNumber(stats.calories)} accentColor="#F97316" />
+        <StatTile label={t("nutrition.protein")} value={`${formatNumber(stats.protein)}g`} accentColor="#3B82F6" />
+      </View>
+      <View className="flex-row gap-3">
+        <StatTile label={t("nutrition.carbs")} value={`${formatNumber(stats.carbs)}g`} accentColor="#FBBF24" />
+        <StatTile label={t("nutrition.fat")} value={`${formatNumber(stats.fat)}g`} accentColor="#3FAE6E" />
+      </View>
+      {portion && smallest ? (
+        <Text className="-mt-1 text-xs text-muted">
+          {firstOption
+            ? t("dessert.valuesNote", { fraction: servingFraction(smallest), option: lowerFirst(plainFoodName(firstOption.food, locale)) })
+            : t("dessert.valuesNoteNoOption", { fraction: servingFraction(smallest) })}
+        </Text>
+      ) : null}
+
+      {notes ? (
+        <Card className="flex-row gap-3 border-warning">
+          <Ionicons name="warning-outline" size={20} color="#D9A441" />
+          <View className="flex-1 gap-1">
+            <Text className="text-sm font-semibold text-warning">{t("dishes.notes")}</Text>
+            <Text className="text-sm text-foreground">{notes}</Text>
+          </View>
+        </Card>
+      ) : null}
+
+      {table.length > 0 ? (
+        <Card className="gap-1">
+          <Text className="mb-1 text-base font-semibold text-foreground">{t("dessert.tableTitle")}</Text>
+          <View className="flex-row border-b border-border pb-2">
+            <View className="flex-1" />
+            {servings.map((value) => (
+              <Text key={value} className="w-24 text-center text-xs text-muted">
+                {t("dessert.tableHeader", { fraction: servingFraction(value) })}
+              </Text>
+            ))}
+          </View>
+          {table.map((row, index) => (
+            <View key={row.option?.id ?? "all"} className="flex-row items-center border-b border-border py-2">
+              <Text className="flex-1 text-sm text-foreground">{row.option ? plainFoodName(row.option.food, locale) : name}</Text>
+              {row.kcal.map((kcal, column) => (
+                <Text key={servings[column]} className={`w-24 text-center text-sm ${index === 0 ? "font-bold text-foreground" : "text-muted"}`}>
+                  {kcal}
+                </Text>
+              ))}
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      {items.length > 0 ? (
+        <Card className="gap-2.5">
+          <Text className="text-base font-semibold text-foreground">
+            {servings.length > 1
+              ? t("dessert.ingredientsRange", { min: servings[0], max: servings[servings.length - 1] })
+              : t("dessert.ingredientsCount", { count: servings[0] })}
+          </Text>
+          {chosenIngredients(items).map((item) => {
+            const group = groups.find((candidate) => candidate.options.some((option) => option.id === item.id));
+            const options = group ? group.options : [item];
+            const grams = [...new Set(options.map((option) => `${Number(option.grams)}${option.food.unit}`))];
+            const household = pickText({ pt: item.household_pt, es: item.household_es, en: item.household_en }, locale);
+            return (
+              <View key={item.id} className="flex-row items-start justify-between gap-3">
+                <View className="flex-1">
+                  <Text className="text-sm text-muted">
+                    {options
+                      .map((option, optionIndex) => (optionIndex === 0 ? plainFoodName(option.food, locale) : lowerFirst(plainFoodName(option.food, locale))))
+                      .join(` ${t("dishes.or")} `)}
+                  </Text>
+                  {!group && household ? <Text className="text-xs text-muted">{household}</Text> : null}
+                </View>
+                <Text className="text-sm font-bold text-accent">{grams.join(" / ")}</Text>
+              </View>
+            );
+          })}
+          {extras ? (
+            <Text className="text-xs leading-5 text-muted">
+              <Text className="font-semibold">{t("dessert.alsoTakes")}: </Text>
+              {extras}
+            </Text>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {preparation ? (
+        <Card className="gap-2">
+          <Text className="text-base font-semibold text-foreground">{t("dishes.preparation")}</Text>
+          <Text className="text-sm leading-6 text-muted">{preparation}</Text>
+        </Card>
+      ) : null}
+
+      {status === "sent" ? (
+        <View className="flex-row items-center justify-center gap-2 rounded-2xl border border-success px-5 py-4">
+          <Ionicons name="checkmark-circle" size={18} color="#3FAE6E" />
+          <Text className="text-sm font-semibold text-success">{t("dishes.wantSent")}</Text>
+        </View>
+      ) : (
+        <Pressable onPress={handleWant} disabled={sending} className="items-center rounded-2xl bg-accent px-6 py-4 active:opacity-80">
+          {sending ? (
+            <ActivityIndicator color="#0B0B0F" />
+          ) : (
+            <Text className="text-base font-semibold text-background">{t("dessert.wantButton")}</Text>
+          )}
+        </Pressable>
+      )}
+      {canAddToPlan ? <Text className="text-center text-xs text-muted">{t("dessert.wantHint")}</Text> : null}
+      {status === "error" && <Text className="text-center text-sm text-danger">{t("dishes.wantError")}</Text>}
+    </>
+  );
 }
 
 function DishDetail({ dish, onBack }: { dish: SpecialDish; onBack: () => void }) {
@@ -213,15 +385,26 @@ export default function SpecialDishesScreen() {
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} tintColor="#C9A227" />}
       >
         {selected ? (
-          <DishDetail
-            key={selected.id}
-            dish={selected}
-            onBack={() => {
-              setSelected(null);
-              // Veio do Plano alimentar ("Ver modo de preparação"): o prato não volta a abrir sozinho.
-              if (dishParam) router.setParams({ dish: "" });
-            }}
-          />
+          isFamilyRecipe(selected) ? (
+            <DessertDetail
+              key={selected.id}
+              dish={selected}
+              onBack={() => {
+                setSelected(null);
+                if (dishParam) router.setParams({ dish: "" });
+              }}
+            />
+          ) : (
+            <DishDetail
+              key={selected.id}
+              dish={selected}
+              onBack={() => {
+                setSelected(null);
+                // Veio do Plano alimentar ("Ver modo de preparação"): o prato não volta a abrir sozinho.
+                if (dishParam) router.setParams({ dish: "" });
+              }}
+            />
+          )
         ) : (
           <>
             <Button label={t("common.back")} variant="ghost" onPress={() => router.back()} />
