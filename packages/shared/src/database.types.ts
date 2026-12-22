@@ -16,7 +16,12 @@ export type PhotoAngle = "front" | "side" | "back";
 export type ExerciseDifficulty = "iniciante" | "intermedio" | "avancado";
 export type DeliveryType = "vaginal" | "cesarean";
 export type BabySex = "boy" | "girl" | "twins";
-export type PostpartumContentCategory = "info" | "hypopressive";
+export type PostpartumContentCategory = "info" | "hypopressive" | "scar";
+export type ScarPulling = "none" | "little" | "a_lot";
+export type WellbeingSleep = "bad" | "ok" | "good";
+export type WellbeingEnergy = "low" | "medium" | "high";
+export type WellbeingPain = "none" | "little" | "a_lot";
+export type WellbeingLevel = "green" | "yellow" | "red";
 export type ClientSex = "male" | "female";
 
 export interface Profile {
@@ -218,6 +223,7 @@ export interface PostpartumProfile {
   supraumbilical_functional: boolean | null;
   umbilical_functional: boolean | null;
   infraumbilical_functional: boolean | null;
+  scar_massage_cleared: boolean | null;
   created_at: string;
   updated_at: string;
 }
@@ -241,6 +247,64 @@ export interface DiastasisAssessment {
   umbilical_cm: number | null;
   infraumbilical_cm: number | null;
   notes: string | null;
+  created_at: string;
+}
+
+export interface ScarAssessment {
+  id: string;
+  client_id: string;
+  assessed_at: string;
+  pain: number;
+  pulling: ScarPulling;
+  numbness: boolean;
+  red_or_swollen: boolean;
+  discharge: boolean;
+  notes: string | null;
+  created_at: string;
+}
+
+// "Como estás hoje?": 1 resposta por dia. A cor (level) é calculada pela base de dados.
+export interface WellbeingCheckin {
+  id: string;
+  client_id: string;
+  checked_on: string;
+  sleep: WellbeingSleep;
+  energy: WellbeingEnergy;
+  pain: WellbeingPain;
+  leakage: boolean;
+  level: WellbeingLevel;
+  created_at: string;
+  updated_at: string;
+}
+
+// "O meu bebé": só a mãe lê e escreve (o coach não tem acesso). baby_number 2 só existe com gémeos.
+export interface Baby {
+  client_id: string;
+  baby_number: number;
+  name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BabyGrowthLog {
+  id: string;
+  client_id: string;
+  baby_number: number;
+  recorded_at: string;
+  weight_kg: number | null;
+  length_cm: number | null;
+  created_at: string;
+}
+
+export interface BabyVaccine {
+  id: string;
+  client_id: string;
+  baby_number: number;
+  name: string;
+  due_date: string;
+  due_time: string | null;
+  done_at: string | null;
+  reminded_at: string | null;
   created_at: string;
 }
 

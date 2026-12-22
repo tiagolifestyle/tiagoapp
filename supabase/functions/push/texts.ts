@@ -80,6 +80,50 @@ export function newAccountForCoach(name: string) {
   return { title: `🆕 Nova conta: ${name}`, body: "Está à espera de ativação. Toca para abrir a ficha no admin." };
 }
 
+const VACCINE_LOCALES: Record<Locale, string> = { pt: "pt-PT", es: "es-ES", en: "en-GB" };
+
+// "💉 Faltam 3 dias para a vacina" + "Vacina dos 4 meses: terça, 29 dez às 10:30."
+export function vaccineForClient(
+  locale: Locale,
+  vaccine: { name: string; dueDate: string; dueTime: string | null; daysLeft: number; babyName: string | null }
+) {
+  const { daysLeft } = vaccine;
+  const titles: Record<Locale, string> = {
+    pt:
+      daysLeft <= 0
+        ? "💉 A vacina é hoje"
+        : daysLeft === 1
+          ? "💉 A vacina é amanhã"
+          : `💉 Faltam ${daysLeft} dias para a vacina`,
+    es:
+      daysLeft <= 0
+        ? "💉 La vacuna es hoy"
+        : daysLeft === 1
+          ? "💉 La vacuna es mañana"
+          : `💉 Faltan ${daysLeft} días para la vacuna`,
+    en:
+      daysLeft <= 0
+        ? "💉 The vaccine is today"
+        : daysLeft === 1
+          ? "💉 The vaccine is tomorrow"
+          : `💉 ${daysLeft} days until the vaccine`,
+  };
+  const date = new Date(`${vaccine.dueDate}T12:00:00Z`);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(VACCINE_LOCALES[locale], { timeZone: "UTC", ...options }).format(date).replace(".", "");
+  const weekday = part({ weekday: "long" }).replace("-feira", "");
+  const day = `${weekday}, ${date.getUTCDate()} ${part({ month: "short" })}`;
+  const time = vaccine.dueTime?.slice(0, 5) ?? null;
+  const at: Record<Locale, string> = { pt: "às", es: "a las", en: "at" };
+  const who = vaccine.babyName ? `${vaccine.babyName} · ` : "";
+  return { title: titles[locale], body: `${who}${vaccine.name}: ${day}${time ? ` ${at[locale]} ${time}` : ""}.` };
+}
+
+// Sem pormenores de saúde no ecrã bloqueado: as respostas veem-se na ficha.
+export function wellbeingRedForCoach(name: string) {
+  return { title: `🔴 ${name} não está bem hoje`, body: "Toca para ver a resposta na ficha, em Pós-parto." };
+}
+
 export function testNotification(locale: Locale) {
   const bodies: Record<Locale, string> = {
     pt: "As notificações estão a funcionar ✅",

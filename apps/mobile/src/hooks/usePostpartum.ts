@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import type { BabySex, DeliveryType, DiastasisAssessment, PelvicFloorAssessment, PostpartumProfile } from "@tiagolifestyle/shared";
+import type {
+  BabySex,
+  DeliveryType,
+  DiastasisAssessment,
+  PelvicFloorAssessment,
+  PostpartumProfile,
+  ScarAssessment,
+  ScarPulling,
+} from "@tiagolifestyle/shared";
+import { todayDate } from "@tiagolifestyle/shared";
 import { supabase } from "@/lib/supabase";
 
 export interface PostpartumProfileInput {
@@ -26,17 +35,27 @@ export interface DiastasisInput {
   notes: string | null;
 }
 
+export interface ScarInput {
+  pain: number;
+  pulling: ScarPulling;
+  numbness: boolean;
+  red_or_swollen: boolean;
+  discharge: boolean;
+  notes: string | null;
+}
+
 export function usePostpartum(clientId: string | undefined) {
   const [profile, setProfile] = useState<PostpartumProfile | null>(null);
   const [pelvicFloor, setPelvicFloor] = useState<PelvicFloorAssessment[]>([]);
   const [diastasis, setDiastasis] = useState<DiastasisAssessment[]>([]);
+  const [scars, setScars] = useState<ScarAssessment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const load = useCallback(async () => {
     if (!clientId) return;
     setIsLoading(true);
 
-    const [profileResult, pelvicResult, diastasisResult] = await Promise.all([
+    const [profileResult, pelvicResult, diastasisResult, scarResult] = await Promise.all([
       supabase.from("postpartum_profiles").select("*").eq("client_id", clientId).maybeSingle(),
       supabase
         .from("pelvic_floor_assessments")
@@ -50,11 +69,19 @@ export function usePostpartum(clientId: string | undefined) {
         .eq("client_id", clientId)
         .order("assessed_at", { ascending: false })
         .limit(30),
+      supabase
+        .from("scar_assessments")
+        .select("*")
+        .eq("client_id", clientId)
+        .order("assessed_at", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(30),
     ]);
 
     setProfile((profileResult.data as PostpartumProfile | null) ?? null);
     setPelvicFloor((pelvicResult.data ?? []) as PelvicFloorAssessment[]);
     setDiastasis((diastasisResult.data ?? []) as DiastasisAssessment[]);
+    setScars((scarResult.data ?? []) as ScarAssessment[]);
     setIsLoading(false);
   }, [clientId]);
 
@@ -80,14 +107,36 @@ export function usePostpartum(clientId: string | undefined) {
     await load();
   }
 
+  // Devolvem true quando ficou guardado.
+  async function addScarAssessment(values: ScarInput): Promise<boolean> {
+    if (!clientId) return false;
+    const { error } = await supabase.from("scar_assessments").insert({ client_id: clientId, assessed_at: todayDate(), ...values });
+    if (error) return false;
+    await load();
+    return true;
+  }
+
+  async function setScarMassageCleared(cleared: boolean): Promise<boolean> {
+    if (!clientId) return false;
+    const { error } = await supabase
+      .from("postpartum_profiles")
+      .upsert({ client_id: clientId, scar_massage_cleared: cleared }, { onConflict: "client_id" });
+    if (error) return false;
+    await load();
+    return true;
+  }
+
   return {
     profile,
     pelvicFloor,
     diastasis,
+    scars,
     isLoading,
     refresh: load,
     saveProfile,
     addPelvicFloorAssessment,
     addDiastasisAssessment,
+    addScarAssessment,
+    setScarMassageCleared,
   };
 }

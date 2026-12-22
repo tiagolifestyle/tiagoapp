@@ -5,6 +5,8 @@
 //   { type: "message", message_id }        → avisa quem recebeu uma mensagem no chat
 //   { type: "renewals", dry_run?, force? }  → avisa clientes cujo "Ativo até" acaba em ≤3 dias (+ o coach)
 //   { type: "new_account", user_id }        → avisa o coach que alguém criou conta (fica à espera de ativação)
+//   { type: "vaccines", dry_run?, force? }  → avisa a mãe 3 dias antes da vacina do bebé (Pós-parto → O meu bebé)
+//   { type: "wellbeing_red", checkin_id }   → avisa o coach que uma cliente respondeu "vermelho" em "Como estás hoje?"
 //   { type: "test", user_id }               → notificação de teste para todos os aparelhos dessa pessoa
 //   { type: "setup" }                       → cria as chaves VAPID se ainda não existirem
 
@@ -18,6 +20,8 @@ import {
   renewalForClient,
   renewalForCoach,
   testNotification,
+  vaccineForClient,
+  wellbeingRedForCoach,
 } from "./texts.ts";
 
 type App = "client" | "coach";
@@ -40,6 +44,7 @@ interface NotificationPayload {
 
 const RENEWAL_DAYS_BEFORE = 3;
 const RENEWAL_HOUR_LISBON = 10;
+const VACCINE_DAYS_BEFORE = 3;
 const VAPID_SUBJECT = "https://tiagoapp-admin.vercel.app";
 
 function json(body: unknown, status = 200) {
@@ -260,6 +265,86 @@ async function handleRenewals(db: SupabaseClient, vapid: VapidKeys, dryRun: bool
   return { today: now.date, dryRun, clients: due };
 }
 
+async function handleVaccines(db: SupabaseClient, vapid: VapidKeys, dryRun: boolean, force: boolean) {
+  const now = lisbonNow();
+  if (!force && now.hour !== RENEWAL_HOUR_LISBON) return { skipped: `hora em Lisboa: ${now.hour}` };
+
+  const { data: vaccines, error } = await db
+    .from("baby_vaccines")
+    .select("id, client_id, baby_number, name, due_date, due_time, clients!inner(status, profiles!clients_id_fkey(locale))")
+    .eq("clients.status", "active")
+    .is("done_at", null)
+    .is("reminded_at", null)
+    .gte("due_date", now.date)
+    .lte("due_date", addDays(now.date, VACCINE_DAYS_BEFORE));
+  if (error) throw new Error(`baby_vaccines: ${error.message}`);
+  if (dryRun) return { today: now.date, dryRun, due: (vaccines ?? []).length };
+
+  let sent = 0;
+  let reminded = 0;
+  for (const vaccine of vaccines ?? []) {
+    // Marca primeiro como avisada: se a tarefa correr duas vezes, só a primeira envia.
+    const { data: claimed } = await db
+      .from("baby_vaccines")
+      .update({ reminded_at: new Date().toISOString() })
+      .eq("id", vaccine.id)
+      .is("reminded_at", null)
+      .select("id");
+    if (!claimed || claimed.length === 0) continue;
+    reminded++;
+
+    const client = (Array.isArray(vaccine.clients) ? vaccine.clients[0] : vaccine.clients) as {
+      profiles: { locale: string | null } | { locale: string | null }[] | null;
+    } | null;
+    const profile = Array.isArray(client?.profiles) ? client?.profiles[0] : client?.profiles;
+
+    // O nome do bebé só faz falta quando são gémeos.
+    const { data: babies } = await db.from("babies").select("baby_number, name").eq("client_id", vaccine.client_id);
+    const babyName =
+      (babies ?? []).length > 1
+        ? ((babies ?? []).find((baby) => baby.baby_number === vaccine.baby_number)?.name as string | undefined)
+        : undefined;
+
+    sent += await sendToUser(db, vapid, vaccine.client_id as string, "client", (subscription) => ({
+      ...vaccineForClient(pickLocale(subscription.locale ?? profile?.locale), {
+        name: vaccine.name as string,
+        dueDate: vaccine.due_date as string,
+        dueTime: vaccine.due_time as string | null,
+        daysLeft: daysBetween(now.date, vaccine.due_date as string),
+        babyName: babyName ?? null,
+      }),
+      url: "/postpartum-section?section=baby&view=vaccines",
+      tag: `vaccine-${vaccine.id}`,
+    }));
+  }
+  return { today: now.date, reminded, sent };
+}
+
+async function handleWellbeingRed(db: SupabaseClient, vapid: VapidKeys, checkinId: string) {
+  const { data: checkin } = await db
+    .from("wellbeing_checkins")
+    .select("client_id, level, clients(coach_id, profiles!clients_id_fkey(full_name))")
+    .eq("id", checkinId)
+    .maybeSingle();
+  if (!checkin || checkin.level !== "red") return { sent: 0, reason: "not red" };
+
+  const client = (Array.isArray(checkin.clients) ? checkin.clients[0] : checkin.clients) as {
+    coach_id: string | null;
+    profiles: { full_name: string | null } | { full_name: string | null }[] | null;
+  } | null;
+  const profile = Array.isArray(client?.profiles) ? client?.profiles[0] : client?.profiles;
+  const text = wellbeingRedForCoach(profile?.full_name?.trim() || "Uma cliente");
+  let sent = 0;
+  for (const staffId of await staffRecipients(db, client?.coach_id ?? null)) {
+    sent += await sendToUser(db, vapid, staffId, "coach", () => ({
+      ...text,
+      url: `/clients/${checkin.client_id}?tab=postpartum`,
+      tag: `wellbeing-${checkin.client_id}`,
+    }));
+  }
+  return { sent };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
 
@@ -288,6 +373,10 @@ Deno.serve(async (req) => {
         return json(await handleRenewals(db, config.vapid, Boolean(body.dry_run), Boolean(body.force)));
       case "new_account":
         return json(await handleNewAccount(db, config.vapid, String(body.user_id)));
+      case "vaccines":
+        return json(await handleVaccines(db, config.vapid, Boolean(body.dry_run), Boolean(body.force)));
+      case "wellbeing_red":
+        return json(await handleWellbeingRed(db, config.vapid, String(body.checkin_id)));
       case "test": {
         const { data: profile } = await db.from("profiles").select("locale, role").eq("id", body.user_id).maybeSingle();
         const apps: App[] = ["client", "coach"];

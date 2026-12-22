@@ -1,7 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { BabySex, DeliveryType, DiastasisAssessment, PelvicFloorAssessment, PostpartumProfile } from "@tiagolifestyle/shared";
+import {
+  daysBetweenDates,
+  scarNeedsDoctor,
+  todayDate,
+  type BabySex,
+  type DeliveryType,
+  type DiastasisAssessment,
+  type PelvicFloorAssessment,
+  type PostpartumProfile,
+  type ScarAssessment,
+  type ScarPulling,
+  type WellbeingCheckin,
+  type WellbeingEnergy,
+  type WellbeingLevel,
+  type WellbeingPain,
+  type WellbeingSleep,
+} from "@tiagolifestyle/shared";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { Card } from "@/components/Card";
 
@@ -9,6 +25,8 @@ const SUB_TABS = [
   { key: "birth", label: "Parto" },
   { key: "pelvicFloor", label: "Soalho Pélvico" },
   { key: "diastasis", label: "Diástase" },
+  { key: "scar", label: "Cicatriz" },
+  { key: "wellbeing", label: "Como está" },
 ] as const;
 
 type SubTabKey = (typeof SUB_TABS)[number]["key"];
@@ -22,6 +40,16 @@ const BABY_SEX_LABELS: Record<BabySex, string> = {
   boy: "Menino",
   girl: "Menina",
   twins: "Gémeos",
+};
+
+const PULLING_LABELS: Record<ScarPulling, string> = { none: "Não", little: "Pouco", a_lot: "Muito" };
+const SLEEP_LABELS: Record<WellbeingSleep, string> = { bad: "Mal", ok: "Assim", good: "Bem" };
+const ENERGY_LABELS: Record<WellbeingEnergy, string> = { low: "Baixa", medium: "Média", high: "Alta" };
+const PAIN_LABELS: Record<WellbeingPain, string> = { none: "Não", little: "Pouca", a_lot: "Muita" };
+const LEVEL_LABELS: Record<WellbeingLevel, string> = {
+  green: "🟢 Treina normal",
+  yellow: "🟡 Treina mais leve",
+  red: "🔴 Descansa",
 };
 
 const RECOVERY_PHASES = [
@@ -85,6 +113,8 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
   const [profile, setProfile] = useState<PostpartumProfile | null>(null);
   const [pelvicFloor, setPelvicFloor] = useState<PelvicFloorAssessment[]>([]);
   const [diastasis, setDiastasis] = useState<DiastasisAssessment[]>([]);
+  const [scars, setScars] = useState<ScarAssessment[]>([]);
+  const [checkins, setCheckins] = useState<WellbeingCheckin[]>([]);
 
   const [supraFunctional, setSupraFunctional] = useState<TriState>("");
   const [umbilicalFunctional, setUmbilicalFunctional] = useState<TriState>("");
@@ -97,7 +127,15 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
   const recoveryPhase = weeksPostpartum != null && weeksPostpartum >= 0 ? getRecoveryPhase(weeksPostpartum) : null;
 
   const latestPelvicFloor = pelvicFloor[0] ?? null;
+  const latestScar = scars[0] ?? null;
+  const latestCheckin = checkins[0] ?? null;
   const alerts: string[] = [];
+  if (latestCheckin?.level === "red" && daysBetweenDates(latestCheckin.checked_on, todayDate()) <= 1) {
+    alerts.push(`Respondeu 🔴 em "Como estás hoje?" (${latestCheckin.checked_on}).`);
+  }
+  if (latestScar && scarNeedsDoctor(latestScar)) {
+    alerts.push("Cicatriz vermelha, inchada ou a deitar líquido no último registo. A app disse-lhe para mostrar ao médico e não treinar.");
+  }
   if (latestPelvicFloor?.stress_incontinence) alerts.push("Perda de urina ao esforço reportada na última avaliação do soalho pélvico.");
   if (latestPelvicFloor?.urgency_incontinence) alerts.push("Urgência urinária reportada na última avaliação do soalho pélvico.");
   if (latestPelvicFloor?.pelvic_pain) alerts.push("Dor pélvica reportada na última avaliação do soalho pélvico.");
@@ -135,6 +173,22 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
       .eq("client_id", clientId)
       .order("assessed_at", { ascending: false })
       .then(({ data }) => setDiastasis((data ?? []) as DiastasisAssessment[]));
+
+    supabase
+      .from("scar_assessments")
+      .select("*")
+      .eq("client_id", clientId)
+      .order("assessed_at", { ascending: false })
+      .order("created_at", { ascending: false })
+      .then(({ data }) => setScars((data ?? []) as ScarAssessment[]));
+
+    supabase
+      .from("wellbeing_checkins")
+      .select("*")
+      .eq("client_id", clientId)
+      .order("checked_on", { ascending: false })
+      .limit(60)
+      .then(({ data }) => setCheckins((data ?? []) as WellbeingCheckin[]));
   }, [clientId]);
 
   async function handleSaveFunctional() {
@@ -184,7 +238,7 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
         </div>
       )}
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {SUB_TABS.map((tab) => (
           <button
             key={tab.key}
@@ -269,6 +323,54 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
           ))}
           </Card>
         </>
+      )}
+
+      {subTab === "scar" && (
+        <>
+          <Card className="max-w-xl p-0">
+            <div className="px-6 py-1">
+              <Field label="Médico autorizou a massagem" value={yesNo(profile?.scar_massage_cleared ?? null)} />
+            </div>
+          </Card>
+          <Card className="divide-y divide-border p-0">
+            {scars.length === 0 && <p className="px-6 py-6 text-sm text-muted">Sem registos ainda.</p>}
+            {scars.map((entry) => (
+              <div key={entry.id} className="flex flex-col gap-1 px-6 py-3 text-sm">
+                <span className="text-muted">
+                  {entry.assessed_at}
+                  {scarNeedsDoctor(entry) && <span className="ml-2 font-semibold text-danger">⚠️ Sinal de alerta</span>}
+                </span>
+                <div className="flex flex-wrap gap-x-6 gap-y-1">
+                  <span className="text-foreground">Dor: <span className="font-medium">{entry.pain}/10</span></span>
+                  <span className="text-foreground">Repuxa: <span className="font-medium">{PULLING_LABELS[entry.pulling]}</span></span>
+                  <span className="text-foreground">Dormente: <span className="font-medium">{yesNo(entry.numbness)}</span></span>
+                  <span className="text-foreground">Vermelha ou inchada: <span className="font-medium">{yesNo(entry.red_or_swollen)}</span></span>
+                  <span className="text-foreground">Deita líquido: <span className="font-medium">{yesNo(entry.discharge)}</span></span>
+                </div>
+                {entry.notes && <span className="text-muted">{entry.notes}</span>}
+              </div>
+            ))}
+          </Card>
+        </>
+      )}
+
+      {subTab === "wellbeing" && (
+        <Card className="divide-y divide-border p-0">
+          {checkins.length === 0 && <p className="px-6 py-6 text-sm text-muted">Ainda não respondeu a &quot;Como estás hoje?&quot;.</p>}
+          {checkins.map((entry) => (
+            <div key={entry.id} className="flex flex-col gap-1 px-6 py-3 text-sm">
+              <span className="text-muted">
+                {entry.checked_on} · <span className="font-semibold text-foreground">{LEVEL_LABELS[entry.level]}</span>
+              </span>
+              <div className="flex flex-wrap gap-x-6 gap-y-1">
+                <span className="text-foreground">Dormiu: <span className="font-medium">{SLEEP_LABELS[entry.sleep]}</span></span>
+                <span className="text-foreground">Energia: <span className="font-medium">{ENERGY_LABELS[entry.energy]}</span></span>
+                <span className="text-foreground">Dor: <span className="font-medium">{PAIN_LABELS[entry.pain]}</span></span>
+                <span className="text-foreground">Perdas de urina: <span className="font-medium">{yesNo(entry.leakage)}</span></span>
+              </div>
+            </div>
+          ))}
+        </Card>
       )}
     </div>
   );

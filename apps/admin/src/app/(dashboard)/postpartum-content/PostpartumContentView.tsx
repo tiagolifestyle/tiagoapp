@@ -9,6 +9,7 @@ import { CardFormModal } from "./CardFormModal";
 const CATEGORIES: { key: PostpartumContentCategory; label: string }[] = [
   { key: "info", label: "Informação" },
   { key: "hypopressive", label: "Hipopressivos" },
+  { key: "scar", label: "Massagem da cicatriz" },
 ];
 
 export function PostpartumContentView({ initialCards }: { initialCards: PostpartumContentCard[] }) {
