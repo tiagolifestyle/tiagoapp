@@ -53,6 +53,7 @@
     "managerNoUrl": "O painel de gestão ainda não está configurado."
   },
   "dashboard": {
+    "home": "Início",
     "greetingMorning": "Bom dia, {{name}}",
     "greetingAfternoon": "Boa tarde, {{name}}",
     "greetingEvening": "Boa noite, {{name}}",
@@ -364,7 +365,7 @@
     "tabPelvicFloor": "Soalho Pélvico",
     "tabDiastasis": "Diástase",
     "tabInfo": "Informação",
-    "tabHypopressive": "Hipopresivos",
+    "tabHypopressive": "Hipopressivos",
     "noContent": "Ainda não há conteúdo aqui.",
     "weeksPostpartum": "{{count}} semanas pós-parto",
     "greetingBoy": "Olá rainha! 👑 Como está o teu príncipe hoje?",

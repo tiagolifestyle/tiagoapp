@@ -87,7 +87,7 @@ export default function ClientLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Início",
+          title: t("dashboard.home"),
           tabBarIcon: tabIcon("home"),
         }}
       />

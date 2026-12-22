@@ -53,6 +53,7 @@
     "managerNoUrl": "The management dashboard isn't set up yet."
   },
   "dashboard": {
+    "home": "Home",
     "greetingMorning": "Good morning, {{name}}",
     "greetingAfternoon": "Good afternoon, {{name}}",
     "greetingEvening": "Good evening, {{name}}",

@@ -53,6 +53,7 @@
     "managerNoUrl": "El panel de gestión todavía no está configurado."
   },
   "dashboard": {
+    "home": "Inicio",
     "greetingMorning": "Buenos días, {{name}}",
     "greetingAfternoon": "Buenas tardes, {{name}}",
     "greetingEvening": "Buenas noches, {{name}}",
