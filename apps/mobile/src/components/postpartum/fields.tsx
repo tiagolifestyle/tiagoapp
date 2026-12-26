@@ -4,11 +4,11 @@ export function Pill({ selected, label, onPress }: { selected: boolean; label: s
   return (
     <Pressable
       onPress={onPress}
-      className={`flex-1 items-center rounded-full border px-3 py-2 ${
+      className={`flex-1 items-center justify-center rounded-full border px-2 py-2 ${
         selected ? "border-accent bg-surface-elevated" : "border-border"
       }`}
     >
-      <Text className={`text-sm font-semibold ${selected ? "text-accent" : "text-muted"}`}>{label}</Text>
+      <Text className={`text-center text-sm font-semibold ${selected ? "text-accent" : "text-muted"}`}>{label}</Text>
     </Pressable>
   );
 }

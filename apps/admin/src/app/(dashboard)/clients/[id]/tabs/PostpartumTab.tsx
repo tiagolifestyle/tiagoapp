@@ -2,13 +2,17 @@
 
 import { useEffect, useState } from "react";
 import {
+  addDaysToDate,
   daysBetweenDates,
   scarNeedsDoctor,
   todayDate,
   type BabySex,
   type DeliveryType,
   type DiastasisAssessment,
+  type DiastasisDoming,
+  type PelvicExerciseLog,
   type PelvicFloorAssessment,
+  type PelvicHeaviness,
   type PostpartumProfile,
   type ScarAssessment,
   type ScarPulling,
@@ -20,6 +24,7 @@ import {
 } from "@tiagolifestyle/shared";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { Card } from "@/components/Card";
+import { RunClearanceCard } from "./RunClearance";
 
 const SUB_TABS = [
   { key: "birth", label: "Parto" },
@@ -43,6 +48,8 @@ const BABY_SEX_LABELS: Record<BabySex, string> = {
 };
 
 const PULLING_LABELS: Record<ScarPulling, string> = { none: "Não", little: "Pouco", a_lot: "Muito" };
+const HEAVINESS_LABELS: Record<PelvicHeaviness, string> = { no: "Não", sometimes: "Às vezes", yes: "Sim" };
+const DOMING_LABELS: Record<DiastasisDoming, string> = { no: "Não", little: "Um pouco", a_lot: "Muito" };
 const SLEEP_LABELS: Record<WellbeingSleep, string> = { bad: "Mal", ok: "Assim", good: "Bem" };
 const ENERGY_LABELS: Record<WellbeingEnergy, string> = { low: "Baixa", medium: "Média", high: "Alta" };
 const PAIN_LABELS: Record<WellbeingPain, string> = { none: "Não", little: "Pouca", a_lot: "Muita" };
@@ -115,6 +122,7 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
   const [diastasis, setDiastasis] = useState<DiastasisAssessment[]>([]);
   const [scars, setScars] = useState<ScarAssessment[]>([]);
   const [checkins, setCheckins] = useState<WellbeingCheckin[]>([]);
+  const [exerciseLogs, setExerciseLogs] = useState<PelvicExerciseLog[]>([]);
 
   const [supraFunctional, setSupraFunctional] = useState<TriState>("");
   const [umbilicalFunctional, setUmbilicalFunctional] = useState<TriState>("");
@@ -127,6 +135,7 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
   const recoveryPhase = weeksPostpartum != null && weeksPostpartum >= 0 ? getRecoveryPhase(weeksPostpartum) : null;
 
   const latestPelvicFloor = pelvicFloor[0] ?? null;
+  const latestDoming = diastasis.find((entry) => entry.doming)?.doming ?? null;
   const latestScar = scars[0] ?? null;
   const latestCheckin = checkins[0] ?? null;
   const alerts: string[] = [];
@@ -136,6 +145,12 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
   if (latestScar && scarNeedsDoctor(latestScar)) {
     alerts.push("Cicatriz vermelha, inchada ou a deitar líquido no último registo. A app disse-lhe para mostrar ao médico e não treinar.");
   }
+  if (latestPelvicFloor?.heaviness === "sometimes" || latestPelvicFloor?.heaviness === "yes") {
+    alerts.push(
+      `Peso ou "bola" na vagina: ${HEAVINESS_LABELS[latestPelvicFloor.heaviness].toLowerCase()}. A app disse-lhe para evitar saltos e cargas pesadas e falar com uma fisioterapeuta pélvica.`
+    );
+  }
+  if (latestDoming === "a_lot") alerts.push('A barriga faz muito "bico" no último registo da diástase.');
   if (latestPelvicFloor?.stress_incontinence) alerts.push("Perda de urina ao esforço reportada na última avaliação do soalho pélvico.");
   if (latestPelvicFloor?.urgency_incontinence) alerts.push("Urgência urinária reportada na última avaliação do soalho pélvico.");
   if (latestPelvicFloor?.pelvic_pain) alerts.push("Dor pélvica reportada na última avaliação do soalho pélvico.");
@@ -165,6 +180,7 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
       .select("*")
       .eq("client_id", clientId)
       .order("assessed_at", { ascending: false })
+      .order("created_at", { ascending: false })
       .then(({ data }) => setPelvicFloor((data ?? []) as PelvicFloorAssessment[]));
 
     supabase
@@ -172,6 +188,7 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
       .select("*")
       .eq("client_id", clientId)
       .order("assessed_at", { ascending: false })
+      .order("created_at", { ascending: false })
       .then(({ data }) => setDiastasis((data ?? []) as DiastasisAssessment[]));
 
     supabase
@@ -189,6 +206,14 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
       .order("checked_on", { ascending: false })
       .limit(60)
       .then(({ data }) => setCheckins((data ?? []) as WellbeingCheckin[]));
+
+    supabase
+      .from("pelvic_exercise_logs")
+      .select("*")
+      .eq("client_id", clientId)
+      .gte("done_on", addDaysToDate(todayDate(), -6))
+      .order("created_at", { ascending: false })
+      .then(({ data }) => setExerciseLogs((data ?? []) as PelvicExerciseLog[]));
   }, [clientId]);
 
   async function handleSaveFunctional() {
@@ -223,6 +248,8 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
           </span>
         </div>
       )}
+
+      <RunClearanceCard clientId={clientId} />
 
       {alerts.length > 0 && (
         <div className="flex flex-col gap-2 rounded-2xl border border-danger bg-danger/10 px-5 py-4">
@@ -268,6 +295,17 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
       )}
 
       {subTab === "pelvicFloor" && (
+        <Card className="max-w-xl p-0">
+          <div className="px-6 py-1">
+            <Field
+              label="Exercícios do soalho pélvico, últimos 7 dias"
+              value={exerciseLogs.length > 0 ? `${exerciseLogs.length} · nível ${exerciseLogs[0].level}` : "Nenhum"}
+            />
+          </div>
+        </Card>
+      )}
+
+      {subTab === "pelvicFloor" && (
         <Card className="divide-y divide-border p-0">
           {pelvicFloor.length === 0 && <p className="px-6 py-6 text-sm text-muted">Sem avaliações ainda.</p>}
           {pelvicFloor.map((entry) => (
@@ -277,6 +315,9 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
                 <span className="text-foreground">Perda de urina ao esforço: <span className="font-medium">{yesNo(entry.stress_incontinence)}</span></span>
                 <span className="text-foreground">Urgência urinária: <span className="font-medium">{yesNo(entry.urgency_incontinence)}</span></span>
                 <span className="text-foreground">Dor pélvica: <span className="font-medium">{yesNo(entry.pelvic_pain)}</span></span>
+                {entry.heaviness && (
+                  <span className="text-foreground">Peso ou &quot;bola&quot; na vagina: <span className="font-medium">{HEAVINESS_LABELS[entry.heaviness]}</span></span>
+                )}
               </div>
               {entry.notes && <span className="text-muted">{entry.notes}</span>}
             </div>
@@ -316,6 +357,9 @@ export function PostpartumTab({ clientId }: { clientId: string }) {
                 )}
                 {entry.infraumbilical_cm != null && (
                   <span className="text-foreground">Infraumbilical: <span className="font-medium">{entry.infraumbilical_cm} cm</span></span>
+                )}
+                {entry.doming && (
+                  <span className="text-foreground">Faz bico: <span className="font-medium">{DOMING_LABELS[entry.doming]}</span></span>
                 )}
               </div>
               {entry.notes && <span className="text-muted">{entry.notes}</span>}

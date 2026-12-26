@@ -21,6 +21,7 @@ const SECTIONS: { key: string; title: string; subtitle: string; isNew?: boolean 
   { key: "baby", title: "postpartum.tabBaby", subtitle: "postpartum.menuBaby", isNew: true },
   { key: "scar", title: "postpartum.tabScar", subtitle: "postpartum.menuScar", isNew: true },
   { key: "hypopressive", title: "postpartum.tabHypopressive", subtitle: "postpartum.menuHypopressive" },
+  { key: "run", title: "postpartum.tabRun", subtitle: "postpartum.menuRun", isNew: true },
   { key: "evolution", title: "postpartum.tabEvolution", subtitle: "postpartum.menuEvolution", isNew: true },
   { key: "info", title: "postpartum.tabInfo", subtitle: "postpartum.menuInfo" },
 ];

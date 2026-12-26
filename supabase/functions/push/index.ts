@@ -7,6 +7,7 @@
 //   { type: "new_account", user_id }        → avisa o coach que alguém criou conta (fica à espera de ativação)
 //   { type: "vaccines", dry_run?, force? }  → avisa a mãe 3 dias antes da vacina do bebé (Pós-parto → O meu bebé)
 //   { type: "wellbeing_red", checkin_id }   → avisa o coach que uma cliente respondeu "vermelho" em "Como estás hoje?"
+//   { type: "postpartum_alert", kind, client_id } → avisa o coach de um sinal no Pós-parto (correr, soalho pélvico, diástase, cicatriz)
 //   { type: "test", user_id }               → notificação de teste para todos os aparelhos dessa pessoa
 //   { type: "setup" }                       → cria as chaves VAPID se ainda não existirem
 
@@ -17,6 +18,8 @@ import {
   messageForCoach,
   newAccountForCoach,
   pickLocale,
+  postpartumAlertForCoach,
+  type PostpartumAlertKind,
   renewalForClient,
   renewalForCoach,
   testNotification,
@@ -345,6 +348,32 @@ async function handleWellbeingRed(db: SupabaseClient, vapid: VapidKeys, checkinI
   return { sent };
 }
 
+const POSTPARTUM_ALERTS: PostpartumAlertKind[] = ["run", "pelvic", "diastasis", "scar"];
+
+async function handlePostpartumAlert(db: SupabaseClient, vapid: VapidKeys, kind: PostpartumAlertKind, clientId: string) {
+  if (!POSTPARTUM_ALERTS.includes(kind)) return { sent: 0, reason: "unknown kind" };
+  const { data: client } = await db
+    .from("clients")
+    .select("id, coach_id, profiles!clients_id_fkey(full_name)")
+    .eq("id", clientId)
+    .maybeSingle();
+  if (!client) return { sent: 0, reason: "client not found" };
+
+  const profile = (Array.isArray(client.profiles) ? client.profiles[0] : client.profiles) as {
+    full_name: string | null;
+  } | null;
+  const text = postpartumAlertForCoach(kind, profile?.full_name?.trim() || "Uma cliente");
+  let sent = 0;
+  for (const staffId of await staffRecipients(db, client.coach_id as string | null)) {
+    sent += await sendToUser(db, vapid, staffId, "coach", () => ({
+      ...text,
+      url: `/clients/${client.id}?tab=postpartum`,
+      tag: `postpartum-${kind}-${client.id}`,
+    }));
+  }
+  return { sent };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
 
@@ -377,6 +406,8 @@ Deno.serve(async (req) => {
         return json(await handleVaccines(db, config.vapid, Boolean(body.dry_run), Boolean(body.force)));
       case "wellbeing_red":
         return json(await handleWellbeingRed(db, config.vapid, String(body.checkin_id)));
+      case "postpartum_alert":
+        return json(await handlePostpartumAlert(db, config.vapid, body.kind as PostpartumAlertKind, String(body.client_id)));
       case "test": {
         const { data: profile } = await db.from("profiles").select("locale, role").eq("id", body.user_id).maybeSingle();
         const apps: App[] = ["client", "coach"];

@@ -2,11 +2,13 @@ import { useMemo, useState } from "react";
 import { View, Text, TextInput, Dimensions } from "react-native";
 import { LineChart } from "react-native-chart-kit";
 import { useTranslation } from "react-i18next";
-import type { DiastasisAssessment, PostpartumProfile } from "@tiagolifestyle/shared";
+import type { DiastasisAssessment, DiastasisDoming, PostpartumProfile } from "@tiagolifestyle/shared";
 import type { DiastasisInput } from "@/hooks/usePostpartum";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
+import { DomingCheck } from "@/components/postpartum/DomingCheck";
+import { hasDiastasisMeasure } from "@/lib/postpartumFormat";
 
 const screenWidth = Dimensions.get("window").width;
 
@@ -20,10 +22,11 @@ export function DiastasisSection({ pp, diastasis, addDiastasisAssessment }: {
   const [supraumbilical, setSupraumbilical] = useState("");
   const [umbilical, setUmbilical] = useState("");
   const [infraumbilical, setInfraumbilical] = useState("");
+  const [doming, setDoming] = useState<DiastasisDoming | null>(null);
   const [diastasisNotes, setDiastasisNotes] = useState("");
   const [savingDiastasis, setSavingDiastasis] = useState(false);
 
-  const diastasisChartData = useMemo(() => [...diastasis].reverse().slice(-6), [diastasis]);
+  const diastasisChartData = useMemo(() => diastasis.filter(hasDiastasisMeasure).reverse().slice(-6), [diastasis]);
 
   async function handleSaveDiastasis() {
     setSavingDiastasis(true);
@@ -31,11 +34,13 @@ export function DiastasisSection({ pp, diastasis, addDiastasisAssessment }: {
       supraumbilical_cm: supraumbilical ? Number(supraumbilical.replace(",", ".")) : null,
       umbilical_cm: umbilical ? Number(umbilical.replace(",", ".")) : null,
       infraumbilical_cm: infraumbilical ? Number(infraumbilical.replace(",", ".")) : null,
+      doming,
       notes: diastasisNotes || null,
     });
     setSupraumbilical("");
     setUmbilical("");
     setInfraumbilical("");
+    setDoming(null);
     setDiastasisNotes("");
     setSavingDiastasis(false);
   }
@@ -122,6 +127,8 @@ export function DiastasisSection({ pp, diastasis, addDiastasisAssessment }: {
         </Card>
       )}
 
+      <DomingCheck value={doming} latest={diastasis.find((entry) => entry.doming)?.doming ?? null} onChange={setDoming} />
+
       <Card className="gap-4">
         <TextField
           label={`${t("postpartum.supraumbilical")} (cm)`}
@@ -178,6 +185,11 @@ export function DiastasisSection({ pp, diastasis, addDiastasisAssessment }: {
               {entry.infraumbilical_cm != null ? (
                 <Text className="text-sm text-foreground">
                   {t("postpartum.infraumbilical")}: <Text className="font-medium">{entry.infraumbilical_cm} cm</Text>
+                </Text>
+              ) : null}
+              {entry.doming ? (
+                <Text className="text-sm text-foreground">
+                  {t("postpartum.domingEntry")}: <Text className="font-medium">{t(`postpartum.doming_${entry.doming}`)}</Text>
                 </Text>
               ) : null}
             </View>

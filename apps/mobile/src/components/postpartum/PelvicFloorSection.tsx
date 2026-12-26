@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { View, Text, TextInput } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { PelvicFloorAssessment } from "@tiagolifestyle/shared";
+import type { PelvicFloorAssessment, PelvicHeaviness } from "@tiagolifestyle/shared";
 import type { PelvicFloorInput } from "@/hooks/usePostpartum";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
-import { YesNoPills } from "@/components/postpartum/fields";
+import { Notice, Pill, YesNoPills } from "@/components/postpartum/fields";
+
+const HEAVINESS: PelvicHeaviness[] = ["no", "sometimes", "yes"];
 
 // 02 · Soalho Pélvico: sintomas e histórico.
 export function PelvicFloorSection({ pelvicFloor, addPelvicFloorAssessment }: {
@@ -16,6 +18,7 @@ export function PelvicFloorSection({ pelvicFloor, addPelvicFloorAssessment }: {
   const [stressIncontinence, setStressIncontinence] = useState<boolean | null>(null);
   const [urgencyIncontinence, setUrgencyIncontinence] = useState<boolean | null>(null);
   const [pelvicPain, setPelvicPain] = useState<boolean | null>(null);
+  const [heaviness, setHeaviness] = useState<PelvicHeaviness | null>(null);
   const [pelvicNotes, setPelvicNotes] = useState("");
   const [savingPelvic, setSavingPelvic] = useState(false);
 
@@ -25,11 +28,15 @@ export function PelvicFloorSection({ pelvicFloor, addPelvicFloorAssessment }: {
       stress_incontinence: stressIncontinence ?? false,
       urgency_incontinence: urgencyIncontinence ?? false,
       pelvic_pain: pelvicPain ?? false,
+      heaviness,
       notes: pelvicNotes || null,
     });
     setPelvicNotes("");
     setSavingPelvic(false);
   }
+
+  // O aviso aparece logo que marca e fica enquanto a última resposta o tiver.
+  const currentHeaviness = heaviness ?? pelvicFloor[0]?.heaviness ?? null;
 
   return (
     <>
@@ -47,6 +54,14 @@ export function PelvicFloorSection({ pelvicFloor, addPelvicFloorAssessment }: {
           <YesNoPills value={pelvicPain} onChange={setPelvicPain} yesLabel={t("postpartum.yes")} noLabel={t("postpartum.no")} />
         </View>
         <View className="gap-2">
+          <Text className="text-sm font-medium text-muted">{t("postpartum.heaviness")}</Text>
+          <View className="flex-row gap-2" accessibilityRole="radiogroup" accessibilityLabel={t("postpartum.heaviness")}>
+            {HEAVINESS.map((value) => (
+              <Pill key={value} selected={heaviness === value} label={t(`postpartum.heaviness_${value}`)} onPress={() => setHeaviness(value)} />
+            ))}
+          </View>
+        </View>
+        <View className="gap-2">
           <Text className="text-sm font-medium text-muted">{t("postpartum.notes")}</Text>
           <TextInput
             value={pelvicNotes}
@@ -59,6 +74,10 @@ export function PelvicFloorSection({ pelvicFloor, addPelvicFloorAssessment }: {
         </View>
         <Button label={t("common.save")} onPress={handleSavePelvicFloor} loading={savingPelvic} />
       </Card>
+
+      {currentHeaviness === "sometimes" || currentHeaviness === "yes" ? (
+        <Notice tone="red" icon="⚠️" title={t("postpartum.heavinessAlertTitle")} text={t("postpartum.heavinessAlertText")} />
+      ) : null}
 
       {pelvicFloor.length === 0 ? (
         <Text className="text-sm text-muted">{t("postpartum.noPelvicFloorHistory")}</Text>
@@ -76,6 +95,11 @@ export function PelvicFloorSection({ pelvicFloor, addPelvicFloorAssessment }: {
               <Text className="text-sm text-foreground">
                 {t("postpartum.pelvicPain")} <Text className="font-medium">{entry.pelvic_pain ? t("postpartum.yes") : t("postpartum.no")}</Text>
               </Text>
+              {entry.heaviness ? (
+                <Text className="text-sm text-foreground">
+                  {t("postpartum.heaviness")} <Text className="font-medium">{t(`postpartum.heaviness_${entry.heaviness}`)}</Text>
+                </Text>
+              ) : null}
             </View>
             {entry.notes ? <Text className="text-sm text-muted">{entry.notes}</Text> : null}
           </Card>

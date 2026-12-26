@@ -114,7 +114,7 @@ export function ClientProfileView({
 
       <div>
         {activeTab === "info" && <InfoTab clientId={clientId} initialClient={initialClient} />}
-        {activeTab === "workout" && <WorkoutTab clientId={clientId} />}
+        {activeTab === "workout" && <WorkoutTab clientId={clientId} onOpenPostpartum={() => setActiveTab("postpartum")} />}
         {activeTab === "nutrition" && <NutritionTab clientId={clientId} />}
         {activeTab === "progress" && <ProgressTab clientId={clientId} />}
         {activeTab === "postpartum" && <PostpartumTab clientId={clientId} />}

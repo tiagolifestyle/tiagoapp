@@ -3,7 +3,9 @@ import type {
   BabySex,
   DeliveryType,
   DiastasisAssessment,
+  DiastasisDoming,
   PelvicFloorAssessment,
+  PelvicHeaviness,
   PostpartumProfile,
   ScarAssessment,
   ScarPulling,
@@ -25,6 +27,7 @@ export interface PelvicFloorInput {
   stress_incontinence: boolean;
   urgency_incontinence: boolean;
   pelvic_pain: boolean;
+  heaviness: PelvicHeaviness | null;
   notes: string | null;
 }
 
@@ -32,6 +35,7 @@ export interface DiastasisInput {
   supraumbilical_cm: number | null;
   umbilical_cm: number | null;
   infraumbilical_cm: number | null;
+  doming: DiastasisDoming | null;
   notes: string | null;
 }
 
@@ -50,6 +54,7 @@ export function usePostpartum(clientId: string | undefined) {
   const [diastasis, setDiastasis] = useState<DiastasisAssessment[]>([]);
   const [scars, setScars] = useState<ScarAssessment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     if (!clientId) return;
@@ -62,12 +67,14 @@ export function usePostpartum(clientId: string | undefined) {
         .select("*")
         .eq("client_id", clientId)
         .order("assessed_at", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(30),
       supabase
         .from("diastasis_assessments")
         .select("*")
         .eq("client_id", clientId)
         .order("assessed_at", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(30),
       supabase
         .from("scar_assessments")
@@ -78,6 +85,7 @@ export function usePostpartum(clientId: string | undefined) {
         .limit(30),
     ]);
 
+    setLoadFailed([profileResult, pelvicResult, diastasisResult, scarResult].some((result) => result.error != null));
     setProfile((profileResult.data as PostpartumProfile | null) ?? null);
     setPelvicFloor((pelvicResult.data ?? []) as PelvicFloorAssessment[]);
     setDiastasis((diastasisResult.data ?? []) as DiastasisAssessment[]);
@@ -132,6 +140,7 @@ export function usePostpartum(clientId: string | undefined) {
     diastasis,
     scars,
     isLoading,
+    loadFailed,
     refresh: load,
     saveProfile,
     addPelvicFloorAssessment,

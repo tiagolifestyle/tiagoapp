@@ -18,6 +18,12 @@ export type DeliveryType = "vaginal" | "cesarean";
 export type BabySex = "boy" | "girl" | "twins";
 export type PostpartumContentCategory = "info" | "hypopressive" | "scar";
 export type ScarPulling = "none" | "little" | "a_lot";
+export type PelvicHeaviness = "no" | "sometimes" | "yes";
+export type DiastasisDoming = "no" | "little" | "a_lot";
+export type RunTestKey = "walk" | "balance" | "squat" | "jog" | "bounds" | "hops" | "strides";
+export type RunTestSymptom = "leak" | "heaviness" | "pain";
+export type RunTestAnswer = "ok" | "cant" | RunTestSymptom;
+export type RunTestResult = "green" | "yellow" | "red";
 export type WellbeingSleep = "bad" | "ok" | "good";
 export type WellbeingEnergy = "low" | "medium" | "high";
 export type WellbeingPain = "none" | "little" | "a_lot";
@@ -235,6 +241,8 @@ export interface PelvicFloorAssessment {
   stress_incontinence: boolean;
   urgency_incontinence: boolean;
   pelvic_pain: boolean;
+  // Peso ou "bola" na vagina; null nos registos antigos.
+  heaviness: PelvicHeaviness | null;
   notes: string | null;
   created_at: string;
 }
@@ -246,6 +254,8 @@ export interface DiastasisAssessment {
   supraumbilical_cm: number | null;
   umbilical_cm: number | null;
   infraumbilical_cm: number | null;
+  // A barriga faz "bico" no esforço; null nos registos antigos.
+  doming: DiastasisDoming | null;
   notes: string | null;
   created_at: string;
 }
@@ -260,6 +270,29 @@ export interface ScarAssessment {
   red_or_swollen: boolean;
   discharge: boolean;
   notes: string | null;
+  created_at: string;
+}
+
+// "Pronta para correr?": null num teste = não o fez, porque parou ao sentir algo. O resultado vem da base de dados.
+export interface RunReadinessTest extends Record<RunTestKey, RunTestAnswer | null> {
+  id: string;
+  client_id: string;
+  tested_on: string;
+  result: RunTestResult;
+  created_at: string;
+}
+
+export interface RunTestVideo {
+  test: RunTestKey;
+  video_url: string;
+  updated_at: string;
+}
+
+export interface PelvicExerciseLog {
+  id: string;
+  client_id: string;
+  done_on: string;
+  level: 1 | 2 | 3;
   created_at: string;
 }
 

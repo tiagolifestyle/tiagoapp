@@ -6,6 +6,7 @@ import { Plus, Trash2 } from "lucide-react";
 import type { WorkoutPlan } from "@tiagolifestyle/shared";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { Card } from "@/components/Card";
+import { RunClearanceStrip } from "./RunClearance";
 import { StatusBadge } from "@/components/StatusBadge";
 
 function localToday() {
@@ -18,7 +19,7 @@ function formatShortDate(isoDate: string) {
   return `${day}/${month}`;
 }
 
-export function WorkoutTab({ clientId }: { clientId: string }) {
+export function WorkoutTab({ clientId, onOpenPostpartum }: { clientId: string; onOpenPostpartum: () => void }) {
   const router = useRouter();
   const [plans, setPlans] = useState<WorkoutPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -74,6 +75,8 @@ export function WorkoutTab({ clientId }: { clientId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <RunClearanceStrip clientId={clientId} onOpen={onOpenPostpartum} />
+
       <button
         onClick={handleCreatePlan}
         disabled={creating}

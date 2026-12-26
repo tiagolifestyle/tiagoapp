@@ -12,7 +12,7 @@ import {
   type WellbeingCheckin,
 } from "@tiagolifestyle/shared";
 import { supabase } from "@/lib/supabase";
-import { formatNumber, shortDate } from "@/lib/postpartumFormat";
+import { formatNumber, hasDiastasisMeasure, shortDate } from "@/lib/postpartumFormat";
 import { Card } from "@/components/Card";
 import { LineTrend } from "@/components/postpartum/LineTrend";
 import { LEVEL_ICONS } from "@/components/postpartum/Wellbeing";
@@ -54,7 +54,7 @@ function SymptomMark({ present }: { present: boolean }) {
   );
 }
 
-// 07 · Evolução: junta o que a mãe já regista nos outros pontos. Aqui não se preenche nada.
+// 08 · Evolução: junta o que a mãe já regista nos outros pontos. Aqui não se preenche nada.
 export function EvolutionSection({
   clientId,
   pp,
@@ -101,7 +101,7 @@ export function EvolutionSection({
     };
   }
 
-  const ordered = useMemo(() => [...diastasis].reverse(), [diastasis]);
+  const ordered = useMemo(() => diastasis.filter(hasDiastasisMeasure).reverse(), [diastasis]);
   const umbilical = ordered.filter((entry) => entry.umbilical_cm != null);
   const firstUmbilical = umbilical[0];
   const lastUmbilical = umbilical[umbilical.length - 1];

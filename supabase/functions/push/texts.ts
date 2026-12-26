@@ -124,6 +124,19 @@ export function wellbeingRedForCoach(name: string) {
   return { title: `🔴 ${name} não está bem hoje`, body: "Toca para ver a resposta na ficha, em Pós-parto." };
 }
 
+export type PostpartumAlertKind = "run" | "pelvic" | "diastasis" | "scar";
+
+// Também sem pormenores de saúde: diz só onde ver.
+export function postpartumAlertForCoach(kind: PostpartumAlertKind, name: string) {
+  const titles: Record<PostpartumAlertKind, string> = {
+    run: `🔴 ${name} ainda não pode correr`,
+    pelvic: `⚠️ ${name}: vê o Soalho Pélvico`,
+    diastasis: `⚠️ ${name}: vê a Diástase`,
+    scar: `⚠️ ${name}: vê a Cicatriz`,
+  };
+  return { title: titles[kind], body: "Toca para ver a resposta na ficha, em Pós-parto." };
+}
+
 export function testNotification(locale: Locale) {
   const bodies: Record<Locale, string> = {
     pt: "As notificações estão a funcionar ✅",

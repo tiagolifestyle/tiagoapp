@@ -5,6 +5,7 @@ import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, FileText } from "lucide-react
 import type { PostpartumContentCard, PostpartumContentCategory } from "@tiagolifestyle/shared";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { CardFormModal } from "./CardFormModal";
+import { RunTestVideos } from "./RunTestVideos";
 
 const CATEGORIES: { key: PostpartumContentCategory; label: string }[] = [
   { key: "info", label: "Informação" },
@@ -15,6 +16,7 @@ const CATEGORIES: { key: PostpartumContentCategory; label: string }[] = [
 export function PostpartumContentView({ initialCards }: { initialCards: PostpartumContentCard[] }) {
   const [cards, setCards] = useState(initialCards);
   const [activeCategory, setActiveCategory] = useState<PostpartumContentCategory>("info");
+  const [showRunTests, setShowRunTests] = useState(false);
   const [editingCard, setEditingCard] = useState<PostpartumContentCard | null | undefined>(undefined);
 
   const visibleCards = cards
@@ -65,30 +67,45 @@ export function PostpartumContentView({ initialCards }: { initialCards: Postpart
           <h1 className="text-2xl font-semibold text-foreground">Conteúdo Pós-parto</h1>
           <p className="mt-1 text-sm text-muted">Conteúdo educativo mostrado a todos os clientes na área de Pós-parto.</p>
         </div>
-        <button
-          onClick={() => setEditingCard(null)}
-          className="flex items-center gap-2 rounded-2xl bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90"
-        >
-          <Plus size={16} />
-          Novo cartão
-        </button>
+        {!showRunTests && (
+          <button
+            onClick={() => setEditingCard(null)}
+            className="flex items-center gap-2 rounded-2xl bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90"
+          >
+            <Plus size={16} />
+            Novo cartão
+          </button>
+        )}
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {CATEGORIES.map((cat) => (
           <button
             key={cat.key}
-            onClick={() => setActiveCategory(cat.key)}
+            onClick={() => {
+              setActiveCategory(cat.key);
+              setShowRunTests(false);
+            }}
             className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
-              activeCategory === cat.key ? "border-accent text-accent" : "border-border text-muted hover:text-foreground"
+              !showRunTests && activeCategory === cat.key ? "border-accent text-accent" : "border-border text-muted hover:text-foreground"
             }`}
           >
             {cat.label}
           </button>
         ))}
+        <button
+          onClick={() => setShowRunTests(true)}
+          className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+            showRunTests ? "border-accent text-accent" : "border-border text-muted hover:text-foreground"
+          }`}
+        >
+          Testes para correr
+        </button>
       </div>
 
-      <div className="flex flex-col gap-3">
+      {showRunTests && <RunTestVideos />}
+
+      <div className={showRunTests ? "hidden" : "flex flex-col gap-3"}>
         {visibleCards.length === 0 && (
           <p className="rounded-2xl border border-border bg-surface p-6 text-center text-sm text-muted">
             Ainda não tens cartões nesta categoria.

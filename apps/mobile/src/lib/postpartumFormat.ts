@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { BabyAge, BabySex } from "@tiagolifestyle/shared";
+import type { BabyAge, BabySex, DiastasisAssessment } from "@tiagolifestyle/shared";
 
 export const BABY_SEX_COLORS: Record<BabySex, string> = {
   boy: "#60A5FA",
@@ -49,4 +49,9 @@ export function ageLabel(age: BabyAge, t: TFunction): string {
   if (parts.length === 0) return t("postpartum.bornToday");
   if (parts.length === 1) return parts[0];
   return t("postpartum.ageJoin", { first: parts[0], second: parts[1] });
+}
+
+// Um registo pode ter só a resposta do "bico": sem centímetros não entra nos gráficos.
+export function hasDiastasisMeasure(entry: DiastasisAssessment): boolean {
+  return entry.supraumbilical_cm != null || entry.umbilical_cm != null || entry.infraumbilical_cm != null;
 }
