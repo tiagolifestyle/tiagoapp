@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { View, Text, TextInput, Dimensions } from "react-native";
-import { LineChart } from "react-native-chart-kit";
 import { useTranslation } from "react-i18next";
 import type { DiastasisAssessment, DiastasisDoming, PostpartumProfile } from "@tiagolifestyle/shared";
 import type { DiastasisInput } from "@/hooks/usePostpartum";
@@ -8,6 +7,7 @@ import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { DomingCheck } from "@/components/postpartum/DomingCheck";
+import { MeasuredLineChart } from "@/components/postpartum/MeasuredLineChart";
 import { hasDiastasisMeasure } from "@/lib/postpartumFormat";
 
 const screenWidth = Dimensions.get("window").width;
@@ -27,6 +27,9 @@ export function DiastasisSection({ pp, diastasis, addDiastasisAssessment }: {
   const [savingDiastasis, setSavingDiastasis] = useState(false);
 
   const diastasisChartData = useMemo(() => diastasis.filter(hasDiastasisMeasure).reverse().slice(-6), [diastasis]);
+  // null = sem medida nesse dia; o gráfico salta-a (o tipo da biblioteca só prevê números).
+  const valuesOf = (field: "supraumbilical_cm" | "umbilical_cm" | "infraumbilical_cm") =>
+    diastasisChartData.map((entry) => entry[field]) as number[];
 
   async function handleSaveDiastasis() {
     setSavingDiastasis(true);
@@ -85,13 +88,13 @@ export function DiastasisSection({ pp, diastasis, addDiastasisAssessment }: {
 
       {diastasisChartData.length >= 2 && (
         <Card className="gap-3">
-          <LineChart
+          <MeasuredLineChart
             data={{
               labels: diastasisChartData.map((entry) => entry.assessed_at.slice(5)),
               datasets: [
-                { data: diastasisChartData.map((entry) => entry.supraumbilical_cm ?? 0), color: () => "#C9A227", strokeWidth: 2 },
-                { data: diastasisChartData.map((entry) => entry.umbilical_cm ?? 0), color: () => "#F472B6", strokeWidth: 2 },
-                { data: diastasisChartData.map((entry) => entry.infraumbilical_cm ?? 0), color: () => "#3FAE6E", strokeWidth: 2 },
+                { data: valuesOf("supraumbilical_cm"), color: () => "#C9A227", strokeWidth: 2 },
+                { data: valuesOf("umbilical_cm"), color: () => "#F472B6", strokeWidth: 2 },
+                { data: valuesOf("infraumbilical_cm"), color: () => "#3FAE6E", strokeWidth: 2 },
               ],
             }}
             width={screenWidth - 72}
