@@ -22,7 +22,8 @@ export function useProgress(clientId: string | undefined) {
         .select("*")
         .eq("client_id", clientId)
         .not("weight_kg", "is", null)
-        .order("recorded_at", { ascending: true })
+        .order("recorded_at", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(30),
       supabase
         .from("progress_photos")
@@ -33,7 +34,8 @@ export function useProgress(clientId: string | undefined) {
       supabase.from("clients").select("height_cm").eq("id", clientId).maybeSingle(),
     ]);
 
-    setMetrics((metricsResult.data ?? []) as ProgressMetric[]);
+    // Vêm os 30 pesos mais recentes; a página mostra-os do mais antigo para o mais novo.
+    setMetrics(((metricsResult.data ?? []) as ProgressMetric[]).reverse());
     setHeightCm((clientResult.data as { height_cm: number | null } | null)?.height_cm ?? null);
 
     const photoRows = (photosResult.data ?? []) as ProgressPhoto[];
