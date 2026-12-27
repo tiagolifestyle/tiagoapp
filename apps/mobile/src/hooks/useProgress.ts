@@ -21,6 +21,7 @@ export function useProgress(clientId: string | undefined) {
         .from("progress_metrics")
         .select("*")
         .eq("client_id", clientId)
+        .not("weight_kg", "is", null)
         .order("recorded_at", { ascending: true })
         .limit(30),
       supabase
@@ -61,16 +62,6 @@ export function useProgress(clientId: string | undefined) {
     await load();
   }
 
-  async function logMeasurements(values: Record<string, number>) {
-    if (!clientId) return;
-    await supabase.from("progress_metrics").insert({
-      client_id: clientId,
-      recorded_at: new Date().toISOString().slice(0, 10),
-      measurements: values,
-    });
-    await load();
-  }
-
   async function uploadPhoto(angle: PhotoAngle, uri: string) {
     if (!clientId) return;
     const response = await fetch(uri);
@@ -87,5 +78,5 @@ export function useProgress(clientId: string | undefined) {
     await load();
   }
 
-  return { metrics, photos, heightCm, isLoading, refresh: load, logWeight, logMeasurements, uploadPhoto };
+  return { metrics, photos, heightCm, isLoading, refresh: load, logWeight, uploadPhoto };
 }

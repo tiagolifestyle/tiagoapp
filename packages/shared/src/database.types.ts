@@ -180,6 +180,9 @@ export interface ProgressMetric {
   recorded_at: string;
   weight_kg: number | null;
   body_fat_pct: number | null;
+  muscle_pct: number | null;
+  water_pct: number | null;
+  visceral_fat: number | null;
   measurements: Record<string, number>;
   energy_level: number | null;
   sleep_hours: number | null;

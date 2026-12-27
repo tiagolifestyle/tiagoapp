@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import type { PhotoAngle, ProgressMetric, ProgressPhoto } from "@tiagolifestyle/shared";
+import type { PhotoAngle, ProgressMetric, ProgressPhoto, ScaleKey } from "@tiagolifestyle/shared";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { Card } from "@/components/Card";
 
@@ -21,12 +21,53 @@ const ANGLE_LABELS: Record<PhotoAngle, string> = {
 };
 
 const MEASUREMENT_FIELDS: { key: string; label: string }[] = [
+  { key: "shoulders", label: "Ombros" },
+  { key: "chest", label: "Peito" },
+  { key: "arm_right", label: "Braço direito" },
+  { key: "arm_left", label: "Braço esquerdo" },
   { key: "waist", label: "Cintura" },
   { key: "abdomen", label: "Zona abdominal" },
+  { key: "hips", label: "Anca / glúteos" },
+  { key: "thigh_right", label: "Coxa direita" },
+  { key: "thigh_left", label: "Coxa esquerda" },
+  { key: "calf_right", label: "Gémeo direito" },
+  { key: "calf_left", label: "Gémeo esquerdo" },
+  // Medidas antigas, sem lado.
   { key: "arm", label: "Braço" },
   { key: "legs", label: "Pernas" },
   { key: "diastasis", label: "Diastasis" },
 ];
+
+const SCALE_FIELDS: { key: ScaleKey; label: string; unit: string }[] = [
+  { key: "body_fat_pct", label: "Gordura", unit: " %" },
+  { key: "muscle_pct", label: "Massa muscular", unit: " %" },
+  { key: "water_pct", label: "Água", unit: " %" },
+  { key: "visceral_fat", label: "Gordura visceral", unit: "" },
+];
+
+// Junta tudo o que o cliente registou no mesmo dia; se repetiu uma medida, fica a última.
+function measuresByDate(metrics: ProgressMetric[]) {
+  const days = new Map<string, Map<string, string>>();
+  const ordered = [...metrics].sort(
+    (a, b) => a.recorded_at.localeCompare(b.recorded_at) || a.created_at.localeCompare(b.created_at)
+  );
+  for (const metric of ordered) {
+    const values = days.get(metric.recorded_at) ?? new Map<string, string>();
+    for (const { key } of MEASUREMENT_FIELDS) {
+      if (metric.measurements?.[key] != null) values.set(key, `${metric.measurements[key]} cm`);
+    }
+    for (const { key, unit } of SCALE_FIELDS) {
+      if (metric[key] != null) values.set(key, `${metric[key]}${unit}`);
+    }
+    if (values.size > 0) days.set(metric.recorded_at, values);
+  }
+  return [...days.entries()].reverse().map(([date, values]) => ({
+    date,
+    items: [...MEASUREMENT_FIELDS, ...SCALE_FIELDS]
+      .filter(({ key }) => values.has(key))
+      .map(({ key, label }) => ({ key, label, value: values.get(key) })),
+  }));
+}
 
 interface ProgressPhotoWithUrl extends ProgressPhoto {
   signedUrl: string | null;
@@ -69,7 +110,7 @@ export function ProgressTab({ clientId }: { clientId: string }) {
     .filter((metric) => metric.weight_kg != null)
     .map((metric) => ({ date: metric.recorded_at.slice(5), peso: metric.weight_kg }));
 
-  const measured = [...metrics].reverse().filter((metric) => Object.keys(metric.measurements ?? {}).length > 0);
+  const measured = measuresByDate(metrics);
 
   const photosByDate: { date: string; items: ProgressPhotoWithUrl[] }[] = [];
   for (const photo of photos) {
@@ -159,13 +200,13 @@ export function ProgressTab({ clientId }: { clientId: string }) {
       {subTab === "measurements" && (
         <Card className="divide-y divide-border p-0">
           {measured.length === 0 && <p className="px-6 py-6 text-sm text-muted">Sem medições ainda.</p>}
-          {measured.map((metric) => (
-            <div key={metric.id} className="flex flex-col gap-1 px-6 py-3 text-sm">
-              <span className="text-muted">{metric.recorded_at}</span>
+          {measured.map((day) => (
+            <div key={day.date} className="flex flex-col gap-1 px-6 py-3 text-sm">
+              <span className="text-muted">{day.date}</span>
               <div className="flex flex-wrap gap-x-6 gap-y-1">
-                {MEASUREMENT_FIELDS.filter((field) => metric.measurements[field.key] != null).map((field) => (
-                  <span key={field.key} className="text-foreground">
-                    {field.label}: <span className="font-medium">{metric.measurements[field.key]} cm</span>
+                {day.items.map((item) => (
+                  <span key={item.key} className="text-foreground">
+                    {item.label}: <span className="font-medium">{item.value}</span>
                   </span>
                 ))}
               </div>

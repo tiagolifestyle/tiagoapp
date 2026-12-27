@@ -11,6 +11,7 @@ import { useProgress, type ProgressPhotoWithUrl } from "@/hooks/useProgress";
 import { Card } from "@/components/Card";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/Button";
+import { MeasuresSection } from "@/components/measures/MeasuresSection";
 
 const screenWidth = Dimensions.get("window").width;
 
@@ -38,20 +39,12 @@ function getBmiCategory(bmi: number): { color: string; labelKey: string } {
 
 type ProgressTabKey = "weight" | "photo" | "measurements";
 
-const MEASUREMENT_FIELDS: { key: string; labelKey: string }[] = [
-  { key: "waist", labelKey: "progress.waist" },
-  { key: "abdomen", labelKey: "progress.abdomen" },
-  { key: "arm", labelKey: "progress.arm" },
-  { key: "legs", labelKey: "progress.legs" },
-  { key: "diastasis", labelKey: "progress.diastasis" },
-];
-
 export default function ProgressScreen() {
   const { t } = useTranslation();
   const { profile } = useAuth();
   const { theme } = useTheme();
   const chartColors = WEIGHT_CHART_COLORS[theme];
-  const { metrics, photos, heightCm, isLoading, refresh, logWeight, logMeasurements, uploadPhoto } = useProgress(profile?.id);
+  const { metrics, photos, heightCm, isLoading, refresh, logWeight, uploadPhoto } = useProgress(profile?.id);
   const [activeTab, setActiveTab] = useState<ProgressTabKey>("weight");
   const [chartWidth, setChartWidth] = useState(0);
 
@@ -62,11 +55,7 @@ export default function ProgressScreen() {
   const [uploading, setUploading] = useState(false);
   const [expandedPhoto, setExpandedPhoto] = useState<ProgressPhotoWithUrl | null>(null);
 
-  const [measurementInputs, setMeasurementInputs] = useState<Record<string, string>>({});
-  const [savingMeasurements, setSavingMeasurements] = useState(false);
-
   const weighed = metrics.filter((metric) => metric.weight_kg != null);
-  const measured = [...metrics].reverse().filter((metric) => Object.keys(metric.measurements ?? {}).length > 0);
 
   const latestWeightKg = weighed.length > 0 ? weighed[weighed.length - 1].weight_kg : null;
   const bmi = latestWeightKg != null && heightCm != null ? latestWeightKg / (heightCm / 100) ** 2 : null;
@@ -119,21 +108,6 @@ export default function ProgressScreen() {
     setUploading(true);
     await uploadPhoto(selectedAngle, result.assets[0].uri);
     setUploading(false);
-  }
-
-  async function handleSaveMeasurements() {
-    const values: Record<string, number> = {};
-    for (const field of MEASUREMENT_FIELDS) {
-      const raw = measurementInputs[field.key];
-      const value = raw ? Number(raw.replace(",", ".")) : NaN;
-      if (!Number.isNaN(value)) values[field.key] = value;
-    }
-    if (Object.keys(values).length === 0) return;
-
-    setSavingMeasurements(true);
-    await logMeasurements(values);
-    setMeasurementInputs({});
-    setSavingMeasurements(false);
   }
 
   return (
@@ -311,44 +285,7 @@ export default function ProgressScreen() {
           </>
         )}
 
-        {activeTab === "measurements" && (
-          <>
-            <Card className="gap-3">
-              <Text className="text-base font-medium text-foreground">{t("progress.tabMeasurements")}</Text>
-              {MEASUREMENT_FIELDS.map((field) => (
-                <View key={field.key} className="flex-row items-center gap-3">
-                  <Text className="w-32 text-sm text-muted">{t(field.labelKey)}</Text>
-                  <View className="flex-1">
-                    <TextField
-                      label="cm"
-                      keyboardType="decimal-pad"
-                      value={measurementInputs[field.key] ?? ""}
-                      onChangeText={(value) => setMeasurementInputs((prev) => ({ ...prev, [field.key]: value }))}
-                      placeholder="0"
-                    />
-                  </View>
-                </View>
-              ))}
-              <Button label={t("common.save")} onPress={handleSaveMeasurements} loading={savingMeasurements} />
-            </Card>
-
-            {measured.length === 0 ? (
-              <Text className="text-sm text-muted">{t("progress.noMeasurements")}</Text>
-            ) : (
-              measured.map((metric) => (
-                <Card key={metric.id} className="gap-2">
-                  <Text className="text-sm font-medium text-muted">{metric.recorded_at}</Text>
-                  {MEASUREMENT_FIELDS.filter((field) => metric.measurements[field.key] != null).map((field) => (
-                    <View key={field.key} className="flex-row justify-between">
-                      <Text className="text-sm text-foreground">{t(field.labelKey)}</Text>
-                      <Text className="text-sm font-medium text-foreground">{metric.measurements[field.key]} cm</Text>
-                    </View>
-                  ))}
-                </Card>
-              ))
-            )}
-          </>
-        )}
+        {activeTab === "measurements" && <MeasuresSection clientId={profile?.id} />}
       </ScrollView>
     </SafeAreaView>
   );
