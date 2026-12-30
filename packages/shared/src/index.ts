@@ -14,6 +14,7 @@ export * from "./foodEmoji";
 export * from "./foodSwap";
 export * from "./muscleRecovery";
 export * from "./strength";
+export * from "./alternativeLoad";
 export * from "./bodyMeasures";
 export * from "./postpartum";
 export * from "./runReadiness";

@@ -125,7 +125,7 @@
     "alternatives": "Alternatives",
     "alternativesHint": "If the machine or bench is busy, you can do one of these instead, with the same sets and reps.",
     "insteadOf": "Instead of",
-    "alternativesLoadNote": "Log the load on the plan exercise, as usual.",
+    "alternativesLoadNote": "Log here the weight you used on the alternative. The weight in your plan doesn't change.",
     "close": "Close",
     "weekdaysShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     "recoveryTitle": "Muscle recovery",

@@ -16,6 +16,10 @@ interface ExerciseRowProps {
   onSaveLoad: (setIndex: number, value: string) => void;
   // Exercícios que o coach indicou como alternativa (Biblioteca de exercícios).
   alternatives?: Exercise[];
+  // Um só peso por alternativa (id do exercício → kg), à parte dos pesos do plano.
+  alternativeLoads?: Record<string, string>;
+  onSaveAlternativeLoad?: (exerciseId: string, value: string) => void;
+  onOpenAlternatives?: () => void;
   // Evolução de força (uma semana por ponto).
   strength?: StrengthPoint[];
 }
@@ -35,13 +39,15 @@ function ExerciseThumb({ exercise, size }: { exercise: Exercise; size: number })
 }
 
 function SetLoadBox({
-  setNumber,
+  label,
   value,
   onSave,
+  accessibilityLabel,
 }: {
-  setNumber: number;
+  label: string | number;
   value: string;
   onSave: (value: string) => void;
+  accessibilityLabel?: string;
 }) {
   const [draft, setDraft] = useState(value);
 
@@ -51,9 +57,10 @@ function SetLoadBox({
 
   return (
     <View className="items-center gap-1">
-      <Text className="text-xs text-muted">{setNumber}</Text>
+      <Text className="text-xs text-muted">{label}</Text>
       <TextInput
         value={draft}
+        accessibilityLabel={accessibilityLabel}
         onChangeText={setDraft}
         onBlur={() => {
           if (draft !== value) onSave(draft);
@@ -67,12 +74,23 @@ function SetLoadBox({
   );
 }
 
-export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [], strength = [] }: ExerciseRowProps) {
+export function ExerciseRow({
+  item,
+  index,
+  loads,
+  onSaveLoad,
+  alternatives = [],
+  alternativeLoads = {},
+  onSaveAlternativeLoad,
+  onOpenAlternatives,
+  strength = [],
+}: ExerciseRowProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [imageExpanded, setImageExpanded] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [alternativesOpen, setAlternativesOpen] = useState(false);
+  const [expandedAlternative, setExpandedAlternative] = useState<Exercise | null>(null);
 
   const hasDetails =
     item.exercise.video_url || item.exercise.instructions || item.exercise.common_mistakes || item.exercise.tips;
@@ -92,7 +110,10 @@ export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [],
         {alternatives.length > 0 ? (
           // Mais largo do que a imagem (sai para a margem do cartão e para o espaço livre) para não mexer no resto do exercício.
           <Pressable
-            onPress={() => setAlternativesOpen(true)}
+            onPress={() => {
+              onOpenAlternatives?.();
+              setAlternativesOpen(true);
+            }}
             accessibilityRole="button"
             className="flex-row items-center justify-center gap-1 rounded-full border border-accent bg-surface-elevated py-1 active:opacity-70"
             style={{ width: 80, marginLeft: -16, marginRight: -8 }}
@@ -124,8 +145,23 @@ export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [],
 
                 {alternatives.map((alternative) => (
                   <View key={alternative.id} className="flex-row items-center gap-3 rounded-2xl border border-border p-2.5">
-                    <ExerciseThumb exercise={alternative} size={56} />
-                    <Text className="flex-1 text-[15px] font-semibold text-foreground">{alternative.name}</Text>
+                    <Pressable
+                      onPress={() => setExpandedAlternative(alternative)}
+                      disabled={!alternative.image_url}
+                      accessibilityRole="imagebutton"
+                      accessibilityLabel={alternative.name}
+                    >
+                      <ExerciseThumb exercise={alternative} size={56} />
+                    </Pressable>
+                    <Text numberOfLines={2} className="flex-1 text-[15px] font-semibold text-foreground">
+                      {alternative.name}
+                    </Text>
+                    <SetLoadBox
+                      label="kg"
+                      value={alternativeLoads[alternative.id] ?? ""}
+                      onSave={(value) => onSaveAlternativeLoad?.(alternative.id, value)}
+                      accessibilityLabel={`${alternative.name} (kg)`}
+                    />
                     {alternative.video_url ? (
                       <Pressable
                         onPress={() => Linking.openURL(alternative.video_url!)}
@@ -151,6 +187,27 @@ export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [],
               </ScrollView>
             </Pressable>
           </Pressable>
+
+          <Modal visible={!!expandedAlternative} transparent animationType="fade" onRequestClose={() => setExpandedAlternative(null)}>
+            <Pressable
+              className="flex-1 items-center justify-center gap-4 bg-black/90 p-6"
+              onPress={() => setExpandedAlternative(null)}
+            >
+              {expandedAlternative?.image_url ? (
+                <>
+                  <Image
+                    source={{ uri: expandedAlternative.image_url }}
+                    className="w-full rounded-2xl"
+                    style={{ aspectRatio: 1, maxWidth: 480 }}
+                    resizeMode="contain"
+                  />
+                  <Text className="text-center text-lg font-semibold" style={{ color: "#F5F5F2" }}>
+                    {expandedAlternative.name}
+                  </Text>
+                </>
+              ) : null}
+            </Pressable>
+          </Modal>
         </Modal>
       )}
 
@@ -260,7 +317,7 @@ export function ExerciseRow({ item, index, loads, onSaveLoad, alternatives = [],
             {Array.from({ length: item.sets ?? 0 }).map((_, setIndex) => (
               <SetLoadBox
                 key={setIndex}
-                setNumber={setIndex + 1}
+                label={setIndex + 1}
                 value={loads[setIndex] ?? ""}
                 onSave={(value) => onSaveLoad(setIndex, value)}
               />

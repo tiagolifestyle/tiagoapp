@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useWorkoutPlan, type PlanDay } from "@/hooks/useWorkoutPlan";
 import { useExerciseAlternatives } from "@/hooks/useExerciseAlternatives";
+import { useAlternativeLoads } from "@/hooks/useAlternativeLoads";
 import { useMuscleRecovery } from "@/hooks/useMuscleRecovery";
 import { useStrengthHistory } from "@/hooks/useStrengthHistory";
 import { Card } from "@/components/Card";
@@ -44,6 +45,10 @@ export default function WorkoutScreen() {
 
   const selectedDay = dayByWeekday.get(selectedWeekday) ?? null;
   const alternatives = useExerciseAlternatives(plan?.days.flatMap((day) => day.exercises.map((e) => e.exercise_id)) ?? []);
+  const alternativeLoads = useAlternativeLoads(
+    profile?.id,
+    [...alternatives.values()].flatMap((list) => list.map((exercise) => exercise.id))
+  );
   const recovery = useMuscleRecovery(profile?.id, plan);
   const strength = useStrengthHistory(
     profile?.id,
@@ -144,6 +149,9 @@ export default function WorkoutScreen() {
                     loads={loads[exercise.id] ?? []}
                     onSaveLoad={(setIndex, value) => saveLoad(exercise.id, setIndex, value)}
                     alternatives={alternatives.get(exercise.exercise_id)}
+                    alternativeLoads={alternativeLoads.loads}
+                    onSaveAlternativeLoad={alternativeLoads.save}
+                    onOpenAlternatives={alternativeLoads.refresh}
                     strength={strength.history.get(exercise.exercise_id)}
                   />
                 ))}
