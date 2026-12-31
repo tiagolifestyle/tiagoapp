@@ -228,7 +228,7 @@ export default function ProgressScreen() {
             <Card className="gap-2">
               {[...weighed].reverse().slice(0, 10).map((metric) => (
                 <View key={metric.id} className="flex-row justify-between border-b border-border py-2 last:border-b-0">
-                  <Text className="text-sm text-muted">{metric.recorded_at}</Text>
+                  <Text className="text-sm text-muted">{shortDate(metric.recorded_at, i18n.language, true)}</Text>
                   <Text className="text-sm font-medium text-foreground">{metric.weight_kg} kg</Text>
                 </View>
               ))}
