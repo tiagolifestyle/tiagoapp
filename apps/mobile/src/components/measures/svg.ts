@@ -30,7 +30,7 @@ export const RadialGradient = SvgRadialGradient as unknown as ComponentType<{
   r: number;
   children?: ReactNode;
 }>;
-export const Stop = SvgStop as unknown as ComponentType<{ offset: string; stopColor: string }>;
+export const Stop = SvgStop as unknown as ComponentType<{ offset: string; stopColor: string; stopOpacity?: number }>;
 export const Path = SvgPath as unknown as ComponentType<Stroke & { d: string; fill: string }>;
 export const Polyline = SvgPolyline as unknown as ComponentType<Stroke & { points: string; fill: string }>;
 export const Line = SvgLine as unknown as ComponentType<Stroke & { x1: number; x2: number; y1: number; y2: number }>;

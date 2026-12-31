@@ -18,6 +18,7 @@ import type { Exercise, WorkoutPlan } from "@tiagolifestyle/shared";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { DayColumn, DAY_SLOT_DROPPABLE_ID } from "./DayColumn";
 import { LibraryPanel } from "./LibraryPanel";
+import { cardioProblemText } from "./GuidedCardioEditor";
 import { ProgressionModal } from "./ProgressionModal";
 import { WeekdayTabs, WEEKDAY_ORDER, WEEKDAY_LABELS } from "./WeekdayTabs";
 import type { BuilderDay, BuilderExercise, HomeVideoOption } from "./types";
@@ -220,7 +221,57 @@ export function WorkoutBuilder({ plan, initialDays, library, videos, clientName 
     });
   }
 
+  // Cardio guiado com minutos errados não apareceria ao cliente: avisa antes de guardar.
+  function guidedCardioError(): string | null {
+    for (const day of days) {
+      for (const { exercise, guided_cardio: cardio } of day.exercises) {
+        const problem = cardio?.enabled ? cardioProblemText(cardio.steps) : null;
+        if (problem) return `Cardio guiado (${exercise.name}, ${day.name})\n\n${problem}`;
+      }
+    }
+    return null;
+  }
+
+  // Copia o cardio guiado para o mesmo exercício, no mesmo dia, nas outras semanas do plano.
+  async function copyCardioToOtherWeeks(entryId: string): Promise<string | null> {
+    const sameExercise = (list: { id: string; exercise_id: string; order_index: number }[], exerciseId: string) =>
+      list.filter((e) => e.exercise_id === exerciseId).sort((a, b) => a.order_index - b.order_index);
+    const entry = selectedDay?.exercises.find((e) => e.id === entryId);
+    if (!selectedDay || !entry?.guided_cardio) return null;
+    const position = sameExercise(selectedDay.exercises, entry.exercise_id).findIndex((e) => e.id === entryId);
+
+    const supabase = createBrowserSupabaseClient();
+    const rootId = plan.parent_plan_id ?? plan.id;
+    const { data: family, error: familyError } = await supabase
+      .from("workout_plans")
+      .select("id")
+      .or(`id.eq.${rootId},parent_plan_id.eq.${rootId}`)
+      .neq("id", plan.id);
+    const { data: otherDays, error: daysError } = await supabase
+      .from("workout_days")
+      .select("id, exercises:workout_exercises(id, exercise_id, order_index)")
+      .in("plan_id", (family ?? []).map((row) => row.id as string))
+      .eq("weekday", selectedWeekday);
+    if (familyError || daysError) return "Não foi possível copiar. Tenta outra vez.";
+
+    const targets = (otherDays ?? []).flatMap((day) => sameExercise(day.exercises ?? [], entry.exercise_id)[position]?.id ?? []);
+    if (targets.length === 0) return "Não há outras semanas com este exercício neste dia.";
+    const weeks = targets.length === 1 ? "1 semana" : `${targets.length} semanas`;
+    if (!confirm(`Copiar este cardio guiado para mais ${weeks}? O cardio guiado que lá estiver é substituído. O resto do treino não muda.`)) {
+      return null;
+    }
+
+    const { error } = await supabase.from("workout_exercises").update({ guided_cardio: entry.guided_cardio }).in("id", targets);
+    if (error) return "Não foi possível copiar. Tenta outra vez.";
+    return `Copiado para ${weeks}.${hasUnsavedDayChanges ? " Carrega em Guardar para gravar também esta." : ""}`;
+  }
+
   async function persist(nextStatus?: WorkoutPlan["status"]) {
+    const cardioError = guidedCardioError();
+    if (cardioError) {
+      alert(cardioError);
+      return;
+    }
     setSaving(true);
     setSaved(false);
     const supabase = createBrowserSupabaseClient();
@@ -321,6 +372,7 @@ export function WorkoutBuilder({ plan, initialDays, library, videos, clientName 
           rpe: exercise.rpe,
           tempo: exercise.tempo,
           notes: exercise.notes,
+          guided_cardio: exercise.guided_cardio ?? null,
         };
 
         if (isTempId(exercise.id)) {
@@ -433,6 +485,7 @@ export function WorkoutBuilder({ plan, initialDays, library, videos, clientName 
               rpe: exercise.rpe,
               tempo: exercise.tempo,
               notes: exercise.notes,
+              guided_cardio: exercise.guided_cardio ?? null,
             });
           }
         }
@@ -534,6 +587,7 @@ export function WorkoutBuilder({ plan, initialDays, library, videos, clientName 
             onExerciseChange={updateExercise}
             onDuplicateExercise={duplicateExercise}
             onDeleteExercise={deleteExercise}
+            onCopyCardio={copyCardioToOtherWeeks}
           />
         </div>
       </div>

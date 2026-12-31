@@ -5,6 +5,7 @@
  *   supabase gen types typescript --project-id <id> > src/database.types.ts
  * (mantido manual aqui porque ainda não existe projeto Supabase ligado).
  */
+import type { GuidedCardio } from "./guidedCardio";
 
 export type UserRole = "admin" | "coach" | "client";
 export type AppLocale = "pt" | "es" | "en";
@@ -71,6 +72,8 @@ export interface Exercise {
   instructions: string | null;
   common_mistakes: string | null;
   tips: string | null;
+  // Só a passadeira: deixa montar o cardio guiado no plano.
+  has_guided_cardio?: boolean;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -116,6 +119,7 @@ export interface WorkoutExercise {
   rpe: number | null;
   tempo: string | null;
   notes: string | null;
+  guided_cardio?: GuidedCardio | null;
   created_at: string;
   updated_at: string;
 }

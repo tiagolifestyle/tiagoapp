@@ -24,7 +24,7 @@ const LATE_BEEP_LIMIT_MS = 5000;
 type AudioContextLike = AudioContext;
 let audioContext: AudioContextLike | null = null;
 
-function getAudioContext(): AudioContextLike | null {
+export function getAudioContext(): AudioContextLike | null {
   if (typeof window === "undefined") return null;
   const Ctor =
     (window as unknown as { AudioContext?: typeof AudioContext }).AudioContext ??
@@ -40,7 +40,7 @@ function getAudioContext(): AudioContextLike | null {
 }
 
 // "Pip-pip": dois bips curtos, marcados para começar daqui a `delaySeconds`.
-function scheduleBeep(delaySeconds: number): OscillatorNode[] {
+export function scheduleBeep(delaySeconds: number): OscillatorNode[] {
   const ctx = getAudioContext();
   if (!ctx) return [];
   const nodes: OscillatorNode[] = [];
@@ -65,7 +65,7 @@ function scheduleBeep(delaySeconds: number): OscillatorNode[] {
   return nodes;
 }
 
-function vibrate() {
+export function vibrate() {
   try {
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate([200, 100, 200]);
   } catch {

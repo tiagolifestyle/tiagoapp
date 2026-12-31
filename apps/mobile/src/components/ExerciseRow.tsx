@@ -7,6 +7,7 @@ import type { PlanExercise } from "@/hooks/useWorkoutPlan";
 import { THEME_VARS, useTheme } from "@/context/ThemeContext";
 import { RestTimerChip } from "@/components/RestTimerChip";
 import { StrengthButton } from "@/components/StrengthButton";
+import { GuidedCardio } from "@/components/cardio/GuidedCardio";
 import type { StrengthPoint } from "@tiagolifestyle/shared";
 
 interface ExerciseRowProps {
@@ -302,6 +303,7 @@ export function ExerciseRow({
             </>
           ) : null}
         </Text>
+        <GuidedCardio id={item.id} name={item.exercise.name} cardio={item.guided_cardio} />
         {item.notes ? (
           <View className="mt-1 rounded-lg border border-accent-muted bg-surface-elevated px-3 py-2">
             <Text className="text-sm italic text-accent">&quot;{item.notes}&quot;</Text>

@@ -19,6 +19,7 @@ interface DayColumnProps {
   onExerciseChange: (exerciseEntryId: string, patch: Partial<BuilderExercise>) => void;
   onDuplicateExercise: (exerciseEntryId: string) => void;
   onDeleteExercise: (exerciseEntryId: string) => void;
+  onCopyCardio: (exerciseEntryId: string) => Promise<string | null>;
 }
 
 export function DayColumn({
@@ -31,6 +32,7 @@ export function DayColumn({
   onExerciseChange,
   onDuplicateExercise,
   onDeleteExercise,
+  onCopyCardio,
 }: DayColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: DAY_SLOT_DROPPABLE_ID });
 
@@ -91,6 +93,7 @@ export function DayColumn({
               onChange={(patch) => onExerciseChange(exercise.id, patch)}
               onDuplicate={() => onDuplicateExercise(exercise.id)}
               onDelete={() => onDeleteExercise(exercise.id)}
+              onCopyCardio={() => onCopyCardio(exercise.id)}
             />
           ))}
           {(!day || day.exercises.length === 0) && (

@@ -20,6 +20,7 @@ export * from "./scaleReference";
 export * from "./birthDate";
 export * from "./postpartum";
 export * from "./runReadiness";
+export * from "./guidedCardio";
 export * from "./supabase/client";
 export * from "./i18n/resources";
 

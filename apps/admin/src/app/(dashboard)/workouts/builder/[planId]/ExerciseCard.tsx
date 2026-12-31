@@ -3,6 +3,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Copy, Trash2, Dumbbell } from "lucide-react";
+import { GuidedCardioEditor } from "./GuidedCardioEditor";
 import type { BuilderExercise } from "./types";
 
 interface ExerciseCardProps {
@@ -11,9 +12,10 @@ interface ExerciseCardProps {
   onChange: (patch: Partial<BuilderExercise>) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onCopyCardio: () => Promise<string | null>;
 }
 
-export function ExerciseCard({ item, index, onChange, onDuplicate, onDelete }: ExerciseCardProps) {
+export function ExerciseCard({ item, index, onChange, onDuplicate, onDelete, onCopyCardio }: ExerciseCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
 
   return (
@@ -96,6 +98,14 @@ export function ExerciseCard({ item, index, onChange, onDuplicate, onDelete }: E
         placeholder="Nota para o cliente (ex: controla a descida durante 3 segundos)"
         className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-accent"
       />
+
+      {item.exercise.has_guided_cardio && (
+        <GuidedCardioEditor
+          value={item.guided_cardio ?? null}
+          onChange={(guided_cardio) => onChange({ guided_cardio })}
+          onCopyToOtherWeeks={onCopyCardio}
+        />
+      )}
     </div>
   );
 }
