@@ -206,8 +206,12 @@ export default function QuestionnaireScreen() {
   const { kind, from } = useLocalSearchParams<{ kind?: string; from?: string }>();
   const validKind = QUESTIONNAIRE_KINDS.find((k) => k === kind);
 
-  // Quem veio dos Dados da balança volta ao Progresso para ver logo a barra.
-  const handleBack = () => (from === "progress" ? router.navigate("/(client)/progress") : router.back());
+  // Volta ao separador de onde o cliente veio (nos separadores, router.back() vai sempre para o Início).
+  const handleBack = () => {
+    if (from === "progress") router.navigate("/(client)/progress");
+    else if (from === "profile") router.navigate("/(client)/profile");
+    else router.back();
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>

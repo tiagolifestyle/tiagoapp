@@ -170,7 +170,7 @@ export default function ProfileScreen() {
             return (
               <Pressable
                 key={kind}
-                onPress={() => router.push({ pathname: "/(client)/questionnaire", params: { kind } })}
+                onPress={() => router.push({ pathname: "/(client)/questionnaire", params: { kind, from: "profile" } })}
                 className="flex-row items-center gap-3 py-3 active:opacity-70"
               >
                 <Ionicons name={QUESTIONNAIRE_ICONS[kind]} size={20} color="#C9A227" />
