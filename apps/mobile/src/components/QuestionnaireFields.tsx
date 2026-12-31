@@ -2,7 +2,10 @@ import { View, Text, TextInput, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import {
+  ageInYears,
   computeBmi,
+  formatBirthDateInput,
+  parseBirthDate,
   pickQText,
   type QField,
   type QGridColumn,
@@ -131,6 +134,30 @@ export function QuestionnaireField({ field, answers, setAnswer, locale }: FieldP
           />
         </View>
       );
+
+    case "birthDate": {
+      const value = asText(answers, field.key);
+      const birthDate = parseBirthDate(value);
+      return (
+        <View className="gap-2">
+          <Label>{pickQText(field.label, locale)}</Label>
+          <TextInput
+            value={value}
+            onChangeText={(text) => setAnswer(field.key, formatBirthDateInput(text))}
+            keyboardType="number-pad"
+            accessibilityLabel={pickQText(field.label, locale)}
+            placeholder={t("questionnaires.birthDatePlaceholder")}
+            placeholderTextColor="#6B6B76"
+            className={INPUT_CLASS}
+          />
+          {birthDate ? (
+            <Text className="text-sm font-semibold text-accent">{t("postpartum.ageYears", { count: ageInYears(birthDate) })}</Text>
+          ) : value.length >= 10 ? (
+            <Text className="text-sm text-danger">{t("questionnaires.birthDateInvalid")}</Text>
+          ) : null}
+        </View>
+      );
+    }
 
     case "single": {
       const value = asText(answers, field.key);

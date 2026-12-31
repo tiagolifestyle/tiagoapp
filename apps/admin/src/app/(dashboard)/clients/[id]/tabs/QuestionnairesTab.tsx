@@ -5,6 +5,8 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import {
   QUESTIONNAIRES,
   QUESTIONNAIRE_KINDS,
+  ageInYears,
+  parseBirthDate,
   pickQText,
   type QField,
   type QuestionnaireAnswers,
@@ -33,6 +35,13 @@ function answerText(field: QField, answers: QuestionnaireAnswers): string {
     case "scale":
     case "bmi":
       return text(answers, field.key);
+    case "birthDate": {
+      const value = text(answers, field.key);
+      const birthDate = parseBirthDate(value);
+      if (birthDate) return `${value} (${ageInYears(birthDate)} anos)`;
+      // Quem respondeu antes de o questionário de treino pedir a data só escreveu a idade.
+      return value || (text(answers, "age") ? `Só escreveu a idade: ${text(answers, "age")}` : "");
+    }
     case "single": {
       const value = text(answers, field.key);
       const option = field.options.find((o) => o.key === value);

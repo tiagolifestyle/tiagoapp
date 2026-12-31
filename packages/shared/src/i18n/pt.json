@@ -271,7 +271,9 @@
     "autoDate": "automática ao guardar",
     "namePlaceholder": "nome completo",
     "otherPlaceholder": "Escreve aqui…",
-    "bmiAuto": "Calculado automaticamente com a altura e o peso."
+    "bmiAuto": "Calculado automaticamente com a altura e o peso.",
+    "birthDatePlaceholder": "dd/mm/aaaa",
+    "birthDateInvalid": "Data inválida. Escreve dia, mês e ano, por exemplo 15/03/1993."
   },
   "dishes": {
     "button": "Pratos especiais",
@@ -361,6 +363,11 @@
     "scaleAdd": "Registar",
     "scaleNote": "São estimativas. Usa sempre a mesma balança, de manhã e em jejum.",
     "scaleHint": "Preenche só o que a tua balança mostrar.",
+    "refLevel": { "low": "Baixa", "healthy": "Saudável", "normal": "Normal", "high": "Alta", "veryHigh": "Muito alta" },
+    "refAge": { "male": "{{zone}} para um homem de {{age}} anos", "female": "{{zone}} para uma mulher de {{age}} anos" },
+    "refSex": { "male": "{{zone}} para um homem", "female": "{{zone}} para uma mulher" },
+    "refNote": "Valores de referência. O Tiago avalia o teu caso.",
+    "refMissing": "Preenche o questionário de treino para veres se o teu valor está saudável.",
     "bodyFat": "Gordura",
     "muscle": "Massa muscular",
     "water": "Água",

@@ -29,6 +29,8 @@ export type QField =
   | { type: "info"; text: QText }
   | { type: "text"; key: string; label: QText; prefill?: QPrefill; numeric?: boolean }
   | { type: "textarea"; key: string; label: QText }
+  // Data de nascimento ("15/03/1993"): ao guardar passa para a ficha do cliente.
+  | { type: "birthDate"; key: "birthDate"; label: QText }
   | { type: "single"; key: string; label: QText; options: QOption[] }
   // "otherKey": a opção "Outro" que abre um campo de texto, guardado em `${key}.other`.
   | { type: "multi"; key: string; label: QText; options: QOption[]; otherKey?: string }
@@ -79,6 +81,13 @@ export function pickQText(text: QText, locale: string): string {
   return text[locale as keyof QText] ?? text.pt;
 }
 
+// Igual nos três questionários, para a app saber sempre a idade do cliente.
+const BIRTH_DATE_FIELD: QField = {
+  type: "birthDate",
+  key: "birthDate",
+  label: t("Data de nascimento", "Fecha de nacimiento", "Date of birth"),
+};
+
 // ─── Questionário de treino (Cuestionario de Evaluación Inicial) ───────────────
 
 const TRAINING: QuestionnaireDefinition = {
@@ -121,7 +130,7 @@ const TRAINING: QuestionnaireDefinition = {
           label: t("Sexo", "Sexo", "Sex"),
           options: [opt("male", "Homem", "Hombre", "Male"), opt("female", "Mulher", "Mujer", "Female")],
         },
-        { type: "text", key: "age", label: t("Idade", "Edad", "Age"), numeric: true },
+        BIRTH_DATE_FIELD,
         { type: "text", key: "height", label: t("Altura (cm)", "Altura (cm)", "Height (cm)"), numeric: true },
         { type: "text", key: "weight", label: t("Peso (kg)", "Peso (kg)", "Weight (kg)"), numeric: true },
         { type: "bmi", key: "bmi", label: t("IMC", "IMC", "BMI"), heightKey: "height", weightKey: "weight" },
@@ -503,7 +512,7 @@ const POSTPARTUM: QuestionnaireDefinition = {
         { type: "text", key: "date", label: t("Data", "Fecha", "Date"), prefill: "today" },
         { type: "text", key: "lastName", label: t("Apelidos", "Apellidos", "Surname(s)"), prefill: "lastName" },
         { type: "text", key: "firstName", label: t("Nome", "Nombre", "First name"), prefill: "firstName" },
-        { type: "text", key: "birthDate", label: t("Data de nascimento", "Fecha de nacimiento", "Date of birth") },
+        BIRTH_DATE_FIELD,
         { type: "text", key: "phone", label: t("Nº de telefone", "Nº de teléfono", "Phone number") },
         { type: "text", key: "email", label: t("E-mail", "E-mail", "Email"), prefill: "email" },
         { type: "text", key: "occupation", label: t("Profissão", "Profesión", "Occupation") },
@@ -658,7 +667,7 @@ const NUTRITION: QuestionnaireDefinition = {
       title: t("Dados pessoais", "Datos personales", "Personal details"),
       fields: [
         { type: "text", key: "name", label: t("Nome", "Nombre", "Name"), prefill: "name" },
-        { type: "text", key: "birthDate", label: t("Data de nascimento", "Fecha de nacimiento", "Date of birth") },
+        BIRTH_DATE_FIELD,
         { type: "text", key: "height", label: t("Altura (cm)", "Altura (cm)", "Height (cm)"), numeric: true },
         { type: "text", key: "weight", label: t("Peso atual (kg)", "Peso actual (kg)", "Current weight (kg)"), numeric: true },
         { type: "text", key: "occupation", label: t("Profissão", "Profesión", "Occupation") },

@@ -16,6 +16,8 @@ export * from "./muscleRecovery";
 export * from "./strength";
 export * from "./alternativeLoad";
 export * from "./bodyMeasures";
+export * from "./scaleReference";
+export * from "./birthDate";
 export * from "./postpartum";
 export * from "./runReadiness";
 export * from "./supabase/client";

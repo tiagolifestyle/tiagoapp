@@ -6,7 +6,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   QUESTIONNAIRES,
   QUESTIONNAIRE_KINDS,
+  birthDateLabel,
   computeBmi,
+  parseBirthDate,
   pickQText,
   todayLabel,
   type QPrefill,
@@ -50,7 +52,7 @@ function prepareForSave(definition: QuestionnaireDefinition, answers: Questionna
   return result;
 }
 
-function QuestionnaireForm({ kind }: { kind: QuestionnaireKind }) {
+function QuestionnaireForm({ kind, onBack }: { kind: QuestionnaireKind; onBack: () => void }) {
   const { t, i18n } = useTranslation();
   const { profile, session } = useAuth();
   const definition = QUESTIONNAIRES[kind];
@@ -58,7 +60,7 @@ function QuestionnaireForm({ kind }: { kind: QuestionnaireKind }) {
   const [answers, setAnswers] = useState<QuestionnaireAnswers>({});
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [status, setStatus] = useState<"saving" | "saved" | "error" | null>(null);
+  const [status, setStatus] = useState<"saving" | "saved" | "error" | "invalidBirthDate" | null>(null);
 
   useEffect(() => {
     if (!profile) return;
@@ -73,22 +75,27 @@ function QuestionnaireForm({ kind }: { kind: QuestionnaireKind }) {
       today: todayLabel(),
     };
 
-    supabase
-      .from("questionnaire_responses")
-      .select("answers, updated_at")
-      .eq("client_id", profile.id)
-      .eq("kind", kind)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (cancelled) return;
-        if (data) {
-          setAnswers((data.answers ?? {}) as QuestionnaireAnswers);
-          setUpdatedAt(data.updated_at as string);
-        } else {
-          setAnswers(initialAnswers(definition, prefills));
-        }
-        setIsLoading(false);
-      });
+    Promise.all([
+      supabase
+        .from("questionnaire_responses")
+        .select("answers, updated_at")
+        .eq("client_id", profile.id)
+        .eq("kind", kind)
+        .maybeSingle(),
+      supabase.from("clients").select("birth_date").eq("id", profile.id).maybeSingle(),
+    ]).then(([{ data }, { data: client }]) => {
+      if (cancelled) return;
+      // A data que já está na ficha aparece preenchida nos três questionários.
+      const birthDate = client?.birth_date as string | null | undefined;
+      const known: QuestionnaireAnswers = birthDate ? { birthDate: birthDateLabel(birthDate) } : {};
+      if (data) {
+        setAnswers({ ...((data.answers ?? {}) as QuestionnaireAnswers), ...known });
+        setUpdatedAt(data.updated_at as string);
+      } else {
+        setAnswers({ ...initialAnswers(definition, prefills), ...known });
+      }
+      setIsLoading(false);
+    });
 
     return () => {
       cancelled = true;
@@ -102,6 +109,11 @@ function QuestionnaireForm({ kind }: { kind: QuestionnaireKind }) {
 
   async function handleSave() {
     if (!profile) return;
+    const birthDate = typeof answers.birthDate === "string" ? answers.birthDate.trim() : "";
+    if (birthDate && !parseBirthDate(birthDate)) {
+      setStatus("invalidBirthDate");
+      return;
+    }
     setStatus("saving");
     const toSave = prepareForSave(definition, answers);
     const { data, error } = await supabase
@@ -121,7 +133,7 @@ function QuestionnaireForm({ kind }: { kind: QuestionnaireKind }) {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
       <ScrollView className="flex-1 px-5" contentContainerClassName="gap-4 pb-10" keyboardShouldPersistTaps="handled">
-        <Button label={t("common.back")} variant="ghost" onPress={() => router.back()} />
+        <Button label={t("common.back")} variant="ghost" onPress={onBack} />
 
         <View className="gap-1">
           {definition.header ? (
@@ -180,6 +192,8 @@ function QuestionnaireForm({ kind }: { kind: QuestionnaireKind }) {
               <Text className="text-center text-sm font-semibold text-success">{t("questionnaires.saved")}</Text>
             ) : status === "error" ? (
               <Text className="text-center text-sm text-danger">{t("questionnaires.saveError")}</Text>
+            ) : status === "invalidBirthDate" ? (
+              <Text className="text-center text-sm text-danger">{t("questionnaires.birthDateInvalid")}</Text>
             ) : null}
           </View>
         )}
@@ -189,12 +203,15 @@ function QuestionnaireForm({ kind }: { kind: QuestionnaireKind }) {
 }
 
 export default function QuestionnaireScreen() {
-  const { kind } = useLocalSearchParams<{ kind?: string }>();
+  const { kind, from } = useLocalSearchParams<{ kind?: string; from?: string }>();
   const validKind = QUESTIONNAIRE_KINDS.find((k) => k === kind);
+
+  // Quem veio dos Dados da balança volta ao Progresso para ver logo a barra.
+  const handleBack = () => (from === "progress" ? router.navigate("/(client)/progress") : router.back());
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
-      {validKind ? <QuestionnaireForm key={validKind} kind={validKind} /> : null}
+      {validKind ? <QuestionnaireForm key={validKind} kind={validKind} onBack={handleBack} /> : null}
     </SafeAreaView>
   );
 }

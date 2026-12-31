@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View, Text, Pressable } from "react-native";
+import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
   measureSummary,
@@ -26,7 +27,7 @@ const VIEWS: { key: BodyView; labelKey: string }[] = [
 export function MeasuresSection({ clientId }: { clientId: string | undefined }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
-  const { metrics, sex, isLoaded, save } = useBodyMeasures(clientId);
+  const { metrics, sex, person, isLoaded, save } = useBodyMeasures(clientId);
   const [view, setView] = useState<BodyView>("front");
   const [figureWidth, setFigureWidth] = useState(0);
   const [zone, setZone] = useState<BodyZone | null>(null);
@@ -109,7 +110,19 @@ export function MeasuresSection({ clientId }: { clientId: string | undefined }) 
       ) : null}
 
       {zone ? <ZoneSheet zone={zone} sex={sex} metrics={metrics} onSave={save} onClose={() => setZone(null)} /> : null}
-      {scaleKey ? <ScaleSheet initialKey={scaleKey} metrics={metrics} onSave={save} onClose={() => setScaleKey(null)} /> : null}
+      {scaleKey ? (
+        <ScaleSheet
+          initialKey={scaleKey}
+          metrics={metrics}
+          person={person}
+          onSave={save}
+          onClose={() => setScaleKey(null)}
+          onOpenQuestionnaire={() => {
+            setScaleKey(null);
+            router.push({ pathname: "/(client)/questionnaire", params: { kind: "training", from: "progress" } });
+          }}
+        />
+      ) : null}
     </>
   );
 }

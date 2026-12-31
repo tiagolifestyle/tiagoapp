@@ -271,7 +271,9 @@
     "autoDate": "set automatically when you save",
     "namePlaceholder": "full name",
     "otherPlaceholder": "Write here…",
-    "bmiAuto": "Calculated automatically from your height and weight."
+    "bmiAuto": "Calculated automatically from your height and weight.",
+    "birthDatePlaceholder": "dd/mm/yyyy",
+    "birthDateInvalid": "Invalid date. Enter day, month and year, for example 15/03/1993."
   },
   "dishes": {
     "button": "Special dishes",
@@ -361,6 +363,11 @@
     "scaleAdd": "Log",
     "scaleNote": "These are estimates. Always use the same scale, in the morning before eating.",
     "scaleHint": "Only fill in what your scale shows.",
+    "refLevel": { "low": "Low", "healthy": "Healthy", "normal": "Normal", "high": "High", "veryHigh": "Very high" },
+    "refAge": { "male": "{{zone}} for a {{age}}-year-old man", "female": "{{zone}} for a {{age}}-year-old woman" },
+    "refSex": { "male": "{{zone}} for a man", "female": "{{zone}} for a woman" },
+    "refNote": "Reference values. Tiago will assess your case.",
+    "refMissing": "Fill in the training questionnaire to see if your value is healthy.",
     "bodyFat": "Body fat",
     "muscle": "Muscle mass",
     "water": "Water",

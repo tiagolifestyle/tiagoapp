@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { todayDate, type BodyMetric, type ClientSex, type ScaleKey } from "@tiagolifestyle/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { ageInYears, todayDate, type BodyMetric, type ClientSex, type ReferencePerson, type ScaleKey } from "@tiagolifestyle/shared";
 import { supabase } from "@/lib/supabase";
 
 export interface BodyEntry {
@@ -9,7 +10,9 @@ export interface BodyEntry {
 
 export function useBodyMeasures(clientId: string | undefined) {
   const [metrics, setMetrics] = useState<BodyMetric[]>([]);
-  const [sex, setSex] = useState<ClientSex>("male");
+  // Sexo e idade da ficha; null enquanto não se sabe (não é o mesmo que estarem por preencher).
+  const [person, setPerson] = useState<ReferencePerson | null>(null);
+  const isFirstFocus = useRef(true);
   const [isLoaded, setIsLoaded] = useState(false);
 
   const load = useCallback(async () => {
@@ -25,18 +28,26 @@ export function useBodyMeasures(clientId: string | undefined) {
     if (data) setMetrics(data as BodyMetric[]);
   }, [clientId]);
 
+  const loadPerson = useCallback(async () => {
+    if (!clientId) return;
+    const { data } = await supabase.from("clients").select("sex, birth_date").eq("id", clientId).maybeSingle();
+    if (!data) return;
+    const { sex, birth_date } = data as { sex: ClientSex | null; birth_date: string | null };
+    setPerson({ sex, age: birth_date ? ageInYears(birth_date) : null });
+  }, [clientId]);
+
   useEffect(() => {
     if (!clientId) return;
-    Promise.all([
-      load(),
-      supabase
-        .from("clients")
-        .select("sex")
-        .eq("id", clientId)
-        .maybeSingle()
-        .then(({ data }) => setSex((data as { sex: ClientSex | null } | null)?.sex ?? "male")),
-    ]).then(() => setIsLoaded(true));
-  }, [clientId, load]);
+    Promise.all([load(), loadPerson()]).then(() => setIsLoaded(true));
+  }, [clientId, load, loadPerson]);
+
+  // Ao voltar do questionário, a barra aparece logo com o sexo e a idade que o cliente preencheu.
+  useFocusEffect(
+    useCallback(() => {
+      if (isFirstFocus.current) isFirstFocus.current = false;
+      else loadPerson();
+    }, [loadPerson])
+  );
 
   async function save({ measurements, scale }: BodyEntry): Promise<boolean> {
     if (!clientId) return false;
@@ -51,5 +62,5 @@ export function useBodyMeasures(clientId: string | undefined) {
     return true;
   }
 
-  return { metrics, sex, isLoaded, save };
+  return { metrics, sex: person?.sex ?? "male", person, isLoaded, save };
 }

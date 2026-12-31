@@ -17,6 +17,7 @@ import {
   type BodyZone,
   type ClientSex,
   type MeasureSummary,
+  type ReferencePerson,
   type ScaleKey,
 } from "@tiagolifestyle/shared";
 import { THEME_VARS, useTheme } from "@/context/ThemeContext";
@@ -27,6 +28,7 @@ import { TextField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { ZoneFigure } from "./BodyFigure";
 import { MeasureChart } from "./MeasureChart";
+import { ReferenceBar } from "./ReferenceBar";
 import { GOLD, MEASURE_COLORS } from "./colors";
 import { deltaLabel } from "./format";
 import { SCALE_FIELDS, ZONE_DETAILS } from "./zones";
@@ -224,11 +226,13 @@ export function ZoneSheet({ zone, sex, metrics, onSave, onClose }: ZoneSheetProp
 interface ScaleSheetProps {
   initialKey: ScaleKey;
   metrics: BodyMetric[];
+  person: ReferencePerson | null;
   onSave: SaveEntry;
   onClose: () => void;
+  onOpenQuestionnaire: () => void;
 }
 
-export function ScaleSheet({ initialKey, metrics, onSave, onClose }: ScaleSheetProps) {
+export function ScaleSheet({ initialKey, metrics, person, onSave, onClose, onOpenQuestionnaire }: ScaleSheetProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const [selected, setSelected] = useState<ScaleKey>(initialKey);
@@ -313,6 +317,15 @@ export function ScaleSheet({ initialKey, metrics, onSave, onClose }: ScaleSheetP
         {summary ? (
           <>
             <SummaryHeader summary={summary} unit={SCALE_FIELDS[selected].unit} />
+            {person ? (
+              <ReferenceBar
+                field={selected}
+                unit={SCALE_FIELDS[selected].unit}
+                value={summary.last.value}
+                person={person}
+                onOpenQuestionnaire={onOpenQuestionnaire}
+              />
+            ) : null}
             {points.length >= 2 ? (
               <MeasureChart
                 series={[{ id: selected, color: GOLD, points, endLabel: formatNumber(summary.last.value, language) }]}
