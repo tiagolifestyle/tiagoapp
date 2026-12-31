@@ -2,15 +2,23 @@ import { useMemo, useState } from "react";
 import { View, Text, TextInput, Dimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { DiastasisAssessment, DiastasisDoming, PostpartumProfile } from "@tiagolifestyle/shared";
+import { useTheme } from "@/context/ThemeContext";
 import type { DiastasisInput } from "@/hooks/usePostpartum";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { DomingCheck } from "@/components/postpartum/DomingCheck";
-import { MeasuredLineChart } from "@/components/postpartum/MeasuredLineChart";
-import { hasDiastasisMeasure } from "@/lib/postpartumFormat";
+import { CHART_LEFT, MeasuredLineChart } from "@/components/postpartum/MeasuredLineChart";
+import { labelsThatFit } from "@/lib/measuredLines";
+import { hasDiastasisMeasure, shortDate } from "@/lib/postpartumFormat";
 
 const screenWidth = Dimensions.get("window").width;
+
+// O fundo do gráfico segue o cartão nos dois temas.
+const CHART_COLORS = {
+  dark: { background: "#16161D", label: "#9A9AA5" },
+  light: { background: "#EFEFEA", label: "#6B6B76" },
+} as const;
 
 // 03 · Diástase: medidas, gráfico e avaliação do coach.
 export function DiastasisSection({ pp, diastasis, addDiastasisAssessment }: {
@@ -18,7 +26,11 @@ export function DiastasisSection({ pp, diastasis, addDiastasisAssessment }: {
   diastasis: DiastasisAssessment[];
   addDiastasisAssessment: (values: DiastasisInput) => Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { theme } = useTheme();
+  const chartColors = CHART_COLORS[theme];
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const chartWidth = measuredWidth > 0 ? measuredWidth : screenWidth - 82;
   const [supraumbilical, setSupraumbilical] = useState("");
   const [umbilical, setUmbilical] = useState("");
   const [infraumbilical, setInfraumbilical] = useState("");
@@ -88,30 +100,39 @@ export function DiastasisSection({ pp, diastasis, addDiastasisAssessment }: {
 
       {diastasisChartData.length >= 2 && (
         <Card className="gap-3">
-          <MeasuredLineChart
-            data={{
-              labels: diastasisChartData.map((entry) => entry.assessed_at.slice(5)),
-              datasets: [
-                { data: valuesOf("supraumbilical_cm"), color: () => "#C9A227", strokeWidth: 2 },
-                { data: valuesOf("umbilical_cm"), color: () => "#F472B6", strokeWidth: 2 },
-                { data: valuesOf("infraumbilical_cm"), color: () => "#3FAE6E", strokeWidth: 2 },
-              ],
+          <View
+            onLayout={(event) => {
+              const width = Math.floor(event.nativeEvent.layout.width);
+              if (width > 0 && width !== measuredWidth) setMeasuredWidth(width);
             }}
-            width={screenWidth - 72}
-            height={200}
-            withInnerLines={false}
-            chartConfig={{
-              backgroundColor: "#16161D",
-              backgroundGradientFrom: "#16161D",
-              backgroundGradientTo: "#16161D",
-              decimalPlaces: 1,
-              color: () => "#9A9AA5",
-              labelColor: () => "#9A9AA5",
-              propsForDots: { r: "3" },
-            }}
-            bezier
-            style={{ borderRadius: 16 }}
-          />
+          >
+            <MeasuredLineChart
+              data={{
+                labels: labelsThatFit(
+                  diastasisChartData.map((entry) => shortDate(entry.assessed_at, i18n.language)),
+                  (chartWidth - CHART_LEFT) / diastasisChartData.length,
+                ),
+                datasets: [
+                  { data: valuesOf("supraumbilical_cm"), color: () => "#C9A227", strokeWidth: 2.5 },
+                  { data: valuesOf("umbilical_cm"), color: () => "#F472B6", strokeWidth: 2.5 },
+                  { data: valuesOf("infraumbilical_cm"), color: () => "#3FAE6E", strokeWidth: 2.5 },
+                ],
+              }}
+              width={chartWidth}
+              height={200}
+              withInnerLines={false}
+              chartConfig={{
+                backgroundColor: chartColors.background,
+                backgroundGradientFrom: chartColors.background,
+                backgroundGradientTo: chartColors.background,
+                decimalPlaces: 1,
+                color: () => chartColors.label,
+                labelColor: () => chartColors.label,
+              }}
+              bezier
+              style={{ borderRadius: 16 }}
+            />
+          </View>
 
           <View className="gap-1.5">
             <View className="flex-row items-center gap-2">
