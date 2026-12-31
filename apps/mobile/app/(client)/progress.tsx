@@ -12,6 +12,9 @@ import { Card } from "@/components/Card";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { MeasuresSection } from "@/components/measures/MeasuresSection";
+import { CHART_LEFT } from "@/components/postpartum/MeasuredLineChart";
+import { labelsThatFit } from "@/lib/measuredLines";
+import { shortDate } from "@/lib/postpartumFormat";
 
 const screenWidth = Dimensions.get("window").width;
 
@@ -40,13 +43,14 @@ function getBmiCategory(bmi: number): { color: string; labelKey: string } {
 type ProgressTabKey = "weight" | "photo" | "measurements";
 
 export default function ProgressScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { profile } = useAuth();
   const { theme } = useTheme();
   const chartColors = WEIGHT_CHART_COLORS[theme];
   const { metrics, photos, heightCm, isLoading, refresh, logWeight, uploadPhoto } = useProgress(profile?.id);
   const [activeTab, setActiveTab] = useState<ProgressTabKey>("weight");
   const [chartWidth, setChartWidth] = useState(0);
+  const weightChartWidth = chartWidth > 0 ? chartWidth : screenWidth - 82;
 
   const [weightInput, setWeightInput] = useState("");
   const [savingWeight, setSavingWeight] = useState(false);
@@ -178,10 +182,13 @@ export default function ProgressScreen() {
                 >
                   <LineChart
                     data={{
-                      labels: weighed.slice(-6).map((metric) => metric.recorded_at.slice(5)),
+                      labels: labelsThatFit(
+                        weighed.slice(-6).map((metric) => shortDate(metric.recorded_at, i18n.language)),
+                        (weightChartWidth - CHART_LEFT) / weighed.slice(-6).length,
+                      ),
                       datasets: [{ data: weighed.slice(-6).map((metric) => metric.weight_kg ?? 0) }],
                     }}
-                    width={chartWidth > 0 ? chartWidth : screenWidth - 82}
+                    width={weightChartWidth}
                     height={180}
                     withInnerLines={false}
                     chartConfig={{
