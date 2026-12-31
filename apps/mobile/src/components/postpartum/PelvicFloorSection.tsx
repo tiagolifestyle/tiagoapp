@@ -6,6 +6,7 @@ import type { PelvicFloorInput } from "@/hooks/usePostpartum";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { Notice, Pill, YesNoPills } from "@/components/postpartum/fields";
+import { shortDate } from "@/lib/postpartumFormat";
 
 const HEAVINESS: PelvicHeaviness[] = ["no", "sometimes", "yes"];
 
@@ -14,7 +15,7 @@ export function PelvicFloorSection({ pelvicFloor, addPelvicFloorAssessment }: {
   pelvicFloor: PelvicFloorAssessment[];
   addPelvicFloorAssessment: (values: PelvicFloorInput) => Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [stressIncontinence, setStressIncontinence] = useState<boolean | null>(null);
   const [urgencyIncontinence, setUrgencyIncontinence] = useState<boolean | null>(null);
   const [pelvicPain, setPelvicPain] = useState<boolean | null>(null);
@@ -84,7 +85,7 @@ export function PelvicFloorSection({ pelvicFloor, addPelvicFloorAssessment }: {
       ) : (
         pelvicFloor.map((entry) => (
           <Card key={entry.id} className="gap-2">
-            <Text className="text-sm font-medium text-muted">{entry.assessed_at}</Text>
+            <Text className="text-sm font-medium text-muted">{shortDate(entry.assessed_at, i18n.language, true)}</Text>
             <View className="flex-row flex-wrap gap-x-6 gap-y-1">
               <Text className="text-sm text-foreground">
                 {t("postpartum.stressIncontinence")} <Text className="font-medium">{entry.stress_incontinence ? t("postpartum.yes") : t("postpartum.no")}</Text>

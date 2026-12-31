@@ -194,7 +194,7 @@ export function DiastasisSection({ pp, diastasis, addDiastasisAssessment }: {
       ) : (
         diastasis.map((entry) => (
           <Card key={entry.id} className="gap-2">
-            <Text className="text-sm font-medium text-muted">{entry.assessed_at}</Text>
+            <Text className="text-sm font-medium text-muted">{shortDate(entry.assessed_at, i18n.language, true)}</Text>
             <View className="flex-row flex-wrap gap-x-6 gap-y-1">
               {entry.supraumbilical_cm != null ? (
                 <Text className="text-sm text-foreground">

@@ -266,7 +266,7 @@ export default function ProgressScreen() {
             ) : (
               photosByDate.map((group) => (
                 <Card key={group.date} className="gap-3">
-                  <Text className="text-sm font-medium text-muted">{group.date}</Text>
+                  <Text className="text-sm font-medium text-muted">{shortDate(group.date, i18n.language, true)}</Text>
                   <View className="flex-row flex-wrap gap-2">
                     {group.items.map((photo) => (
                       <Pressable key={photo.id} onPress={() => setExpandedPhoto(photo)}>
