@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { withAppBuildGradle } = require("expo/config-plugins");
 
 // Works around a real bug in expo-modules-autolinking: the "expo" package's

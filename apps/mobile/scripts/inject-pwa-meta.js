@@ -2,7 +2,9 @@
 // HTML pipeline, so `app/+html.tsx` is never applied. This injects the PWA
 // tags (manifest, apple-touch-icon, theme-color) straight into the built
 // dist/index.html instead. Run after `expo export`.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require("node:fs");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const path = require("node:path");
 
 const indexPath = path.join(__dirname, "..", "dist", "index.html");
