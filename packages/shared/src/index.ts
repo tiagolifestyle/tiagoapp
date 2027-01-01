@@ -21,6 +21,7 @@ export * from "./birthDate";
 export * from "./postpartum";
 export * from "./runReadiness";
 export * from "./guidedCardio";
+export * from "./workoutShare";
 export * from "./supabase/client";
 export * from "./i18n/resources";
 

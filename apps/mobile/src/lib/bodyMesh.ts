@@ -169,3 +169,10 @@ export function tapePaths(sex: ClientSex, view: BodyView, spot: TapeSpot, height
   }
   return { band: `${toLine([...upper, ...lower])}Z`, ticks };
 }
+
+// Ponto do corpo em posição relativa (u: -1 por dentro, 1 por fora; y: altura), para desenhar por cima do boneco.
+export function bodyPoint(sex: ClientSex, part: BodyPart, side: 1 | -1, u: number, y: number): [number, number] {
+  const knots = (sex === "female" ? FEMALE : MALE)[part];
+  const { center, half } = sample(knots, Math.min(knots[knots.length - 1][1], Math.max(knots[0][1], y)));
+  return [side * (center + half * u), y];
+}

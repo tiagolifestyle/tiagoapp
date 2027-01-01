@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, ScrollView, Pressable, RefreshControl } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,6 +10,7 @@ import { useExerciseAlternatives } from "@/hooks/useExerciseAlternatives";
 import { useAlternativeLoads } from "@/hooks/useAlternativeLoads";
 import { useMuscleRecovery } from "@/hooks/useMuscleRecovery";
 import { useStrengthHistory } from "@/hooks/useStrengthHistory";
+import { useWorkoutShare } from "@/hooks/useWorkoutShare";
 import { Card } from "@/components/Card";
 import { ExerciseRow } from "@/components/ExerciseRow";
 import { RmCalculatorButton } from "@/components/RmCalculatorButton";
@@ -18,6 +19,7 @@ import { Button } from "@/components/Button";
 import { VideosBar } from "@/components/VideosBar";
 import { HomeWorkoutBar } from "@/components/HomeWorkoutBar";
 import { MuscleRecoveryTile } from "@/components/MuscleRecoveryTile";
+import { WorkoutShare } from "@/components/share/WorkoutShare";
 
 // Ordem de exibição Segunda→Domingo; os valores são o índice de Date.getDay() (0=Domingo).
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -55,10 +57,15 @@ export default function WorkoutScreen() {
     plan?.days.flatMap((day) => day.exercises.map((e) => e.exercise_id)) ?? []
   );
 
+  const share = useWorkoutShare(profile?.id);
+  // O último peso escrito pode ainda estar a gravar quando o cliente conclui o treino.
+  const lastSave = useRef<Promise<void>>(Promise.resolve());
+
   function handleComplete() {
     if (!selectedDay || completedToday) return;
     recovery.addCompletion(selectedDay.id);
     markComplete(selectedDay.id);
+    share.open(selectedDay, lastSave.current);
   }
 
   return (
@@ -147,7 +154,9 @@ export default function WorkoutScreen() {
                     item={exercise}
                     index={index}
                     loads={loads[exercise.id] ?? []}
-                    onSaveLoad={(setIndex, value) => saveLoad(exercise.id, setIndex, value)}
+                    onSaveLoad={(setIndex, value) => {
+                      lastSave.current = saveLoad(exercise.id, setIndex, value);
+                    }}
                     alternatives={alternatives.get(exercise.exercise_id)}
                     alternativeLoads={alternativeLoads.loads}
                     onSaveAlternativeLoad={alternativeLoads.save}
@@ -181,6 +190,7 @@ export default function WorkoutScreen() {
           </>
         )}
       </ScrollView>
+      {share.data ? <WorkoutShare data={share.data} onClose={share.close} /> : null}
     </SafeAreaView>
   );
 }
