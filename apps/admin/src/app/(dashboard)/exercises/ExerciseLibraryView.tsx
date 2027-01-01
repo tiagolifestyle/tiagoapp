@@ -52,7 +52,12 @@ export function ExerciseLibraryView({ initialExercises }: { initialExercises: Ex
     const { id, created_at, updated_at, ...rest } = exercise;
     const { data } = await supabase
       .from("exercises")
-      .insert({ ...rest, name: `${exercise.name} (cópia)` })
+      .insert({
+        ...rest,
+        name: `${exercise.name} (cópia)`,
+        name_pt: exercise.name_pt ? `${exercise.name_pt} (cópia)` : null,
+        name_en: exercise.name_en ? `${exercise.name_en} (copy)` : null,
+      })
       .select()
       .single();
     if (data) setExercises((prev) => [data as Exercise, ...prev]);

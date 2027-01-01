@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { Platform } from "react-native";
+import { useTranslation } from "react-i18next";
 import {
+  exerciseName,
   personalRecord,
   workoutShareSummary,
   type ClientSex,
@@ -41,7 +43,7 @@ async function within<T>(work: PromiseLike<T>, fallback: T): Promise<T> {
   }
 }
 
-async function fetchRecord(clientId: string, day: PlanDay, lastSave: Promise<void>) {
+async function fetchRecord(clientId: string, day: PlanDay, lastSave: Promise<void>, locale: string) {
   await lastSave.catch(() => undefined);
   const { data } = await supabase
     .from("exercise_logs")
@@ -66,8 +68,8 @@ async function fetchRecord(clientId: string, day: PlanDay, lastSave: Promise<voi
     logs,
     day.exercises.map((item) => item.id)
   );
-  const name = record && day.exercises.find((item) => item.exercise_id === record.exerciseId)?.exercise.name;
-  return record && name ? { name, load: record.load, previous: record.previous } : null;
+  const exercise = record && day.exercises.find((item) => item.exercise_id === record.exerciseId)?.exercise;
+  return record && exercise ? { name: exerciseName(exercise, locale), load: record.load, previous: record.previous } : null;
 }
 
 async function fetchSex(clientId: string): Promise<ClientSex | null> {
@@ -87,6 +89,7 @@ async function fetchWorkouts(clientId: string): Promise<number | null> {
 
 // Dados da janela "Treino concluído!", com as imagens para partilhar.
 export function useWorkoutShare(clientId: string | undefined) {
+  const { i18n } = useTranslation();
   const [data, setData] = useState<WorkoutShareData | null>(null);
   const request = useRef(0);
 
@@ -99,7 +102,7 @@ export function useWorkoutShare(clientId: string | undefined) {
     const [sex, workouts, record] = await Promise.all([
       within(fetchSex(clientId), null),
       within(fetchWorkouts(clientId), null),
-      within(fetchRecord(clientId, day, lastSave), null),
+      within(fetchRecord(clientId, day, lastSave, i18n.language), null),
     ]);
     if (request.current === id) setData({ ...base, extra: { sex: sex ?? "male", workouts, record } });
   }

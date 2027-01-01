@@ -22,6 +22,7 @@ export * from "./postpartum";
 export * from "./runReadiness";
 export * from "./guidedCardio";
 export * from "./workoutShare";
+export * from "./exerciseText";
 export * from "./supabase/client";
 export * from "./i18n/resources";
 

@@ -21,6 +21,38 @@ const MUSCLE_GROUPS = [
   "Cuerpo completo",
 ];
 
+// O espanhol é o texto original; o português e o inglês podem ficar vazios.
+const LANGUAGES = [
+  { key: "es", label: "Español", suffix: "em espanhol" },
+  { key: "pt", label: "Português", suffix: "em português" },
+  { key: "en", label: "English", suffix: "em inglês" },
+] as const;
+type Language = (typeof LANGUAGES)[number]["key"];
+type Texts = Record<"name" | "instructions" | "common_mistakes" | "tips", string>;
+
+function exerciseTexts(exercise: Exercise | null): Record<Language, Texts> {
+  return {
+    es: {
+      name: exercise?.name ?? "",
+      instructions: exercise?.instructions ?? "",
+      common_mistakes: exercise?.common_mistakes ?? "",
+      tips: exercise?.tips ?? "",
+    },
+    pt: {
+      name: exercise?.name_pt ?? "",
+      instructions: exercise?.instructions_pt ?? "",
+      common_mistakes: exercise?.common_mistakes_pt ?? "",
+      tips: exercise?.tips_pt ?? "",
+    },
+    en: {
+      name: exercise?.name_en ?? "",
+      instructions: exercise?.instructions_en ?? "",
+      common_mistakes: exercise?.common_mistakes_en ?? "",
+      tips: exercise?.tips_en ?? "",
+    },
+  };
+}
+
 interface ExerciseFormModalProps {
   exercise: Exercise | null;
   // Toda a biblioteca, para escolher as alternativas.
@@ -30,22 +62,26 @@ interface ExerciseFormModalProps {
 }
 
 export function ExerciseFormModal({ exercise, allExercises, onClose, onSaved }: ExerciseFormModalProps) {
-  const [name, setName] = useState(exercise?.name ?? "");
+  const [language, setLanguage] = useState<Language>("es");
+  const [texts, setTexts] = useState(() => exerciseTexts(exercise));
   const [category, setCategory] = useState(exercise?.category ?? "");
   const [muscleGroup, setMuscleGroup] = useState(exercise?.muscle_group ?? "");
   const [equipment, setEquipment] = useState(exercise?.equipment ?? "");
   const [difficulty, setDifficulty] = useState<ExerciseDifficulty | "">(exercise?.difficulty ?? "");
   const [imageUrl, setImageUrl] = useState(exercise?.image_url ?? "");
   const [videoUrl, setVideoUrl] = useState(exercise?.video_url ?? "");
-  const [instructions, setInstructions] = useState(exercise?.instructions ?? "");
-  const [commonMistakes, setCommonMistakes] = useState(exercise?.common_mistakes ?? "");
-  const [tips, setTips] = useState(exercise?.tips ?? "");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [alternativeIds, setAlternativeIds] = useState<string[]>([]);
   const [savedAlternativeIds, setSavedAlternativeIds] = useState<string[]>([]);
   const [alternativeSearch, setAlternativeSearch] = useState("");
   const [alternativesError, setAlternativesError] = useState<string | null>(null);
+
+  // Nome, instruções, erros comuns e dicas da língua escolhida em cima; o resto é igual para todas.
+  const current = texts[language];
+  const suffix = LANGUAGES.find((item) => item.key === language)!.suffix;
+  const setText = (field: keyof Texts, value: string) =>
+    setTexts((prev) => ({ ...prev, [language]: { ...prev[language], [field]: value } }));
 
   // Alternativas já guardadas deste exercício.
   useEffect(() => {
@@ -117,16 +153,24 @@ export function ExerciseFormModal({ exercise, allExercises, onClose, onSaved }: 
     const supabase = createBrowserSupabaseClient();
 
     const payload = {
-      name,
+      name: texts.es.name,
+      name_pt: texts.pt.name || null,
+      name_en: texts.en.name || null,
       category: category || null,
       muscle_group: muscleGroup || null,
       equipment: equipment || null,
       difficulty: difficulty || null,
       image_url: imageUrl || null,
       video_url: videoUrl || null,
-      instructions: instructions || null,
-      common_mistakes: commonMistakes || null,
-      tips: tips || null,
+      instructions: texts.es.instructions || null,
+      instructions_pt: texts.pt.instructions || null,
+      instructions_en: texts.en.instructions || null,
+      common_mistakes: texts.es.common_mistakes || null,
+      common_mistakes_pt: texts.pt.common_mistakes || null,
+      common_mistakes_en: texts.en.common_mistakes || null,
+      tips: texts.es.tips || null,
+      tips_pt: texts.pt.tips || null,
+      tips_en: texts.en.tips || null,
     };
 
     const query = exercise
@@ -158,7 +202,25 @@ export function ExerciseFormModal({ exercise, allExercises, onClose, onSaved }: 
         </div>
 
         <div className="flex flex-col gap-4">
-          <Field label="Nome"><input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} /></Field>
+          <div className="flex gap-1 rounded-xl border border-border bg-surface-elevated p-1">
+            {LANGUAGES.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setLanguage(item.key)}
+                aria-pressed={item.key === language}
+                className={`flex-1 rounded-lg p-2 text-sm ${
+                  item.key === language
+                    ? "bg-accent font-semibold text-background"
+                    : "font-medium text-muted hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <Field label={`Nome ${suffix}`}><input value={current.name} onChange={(e) => setText("name", e.target.value)} className={inputClass} /></Field>
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Categoria">
@@ -209,9 +271,12 @@ export function ExerciseFormModal({ exercise, allExercises, onClose, onSaved }: 
           </Field>
 
           <Field label="URL do vídeo (opcional)"><input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} className={inputClass} /></Field>
-          <Field label="Instruções"><textarea rows={3} value={instructions} onChange={(e) => setInstructions(e.target.value)} className={inputClass} /></Field>
-          <Field label="Erros comuns"><textarea rows={2} value={commonMistakes} onChange={(e) => setCommonMistakes(e.target.value)} className={inputClass} /></Field>
-          <Field label="Dicas"><textarea rows={2} value={tips} onChange={(e) => setTips(e.target.value)} className={inputClass} /></Field>
+          <Field label={`Instruções ${suffix}`}><textarea rows={3} value={current.instructions} onChange={(e) => setText("instructions", e.target.value)} className={inputClass} /></Field>
+          <Field label={`Erros comuns ${suffix}`}><textarea rows={2} value={current.common_mistakes} onChange={(e) => setText("common_mistakes", e.target.value)} className={inputClass} /></Field>
+          <Field label={`Dicas ${suffix}`}><textarea rows={2} value={current.tips} onChange={(e) => setText("tips", e.target.value)} className={inputClass} /></Field>
+          <p className="text-xs text-muted">
+            Se o português ou o inglês ficarem vazios, esses clientes veem o texto em espanhol.
+          </p>
 
           <Field label="Alternativas (aparecem em todos os planos e clientes)">
             {alternativeIds.length > 0 && (
@@ -278,7 +343,7 @@ export function ExerciseFormModal({ exercise, allExercises, onClose, onSaved }: 
 
           <button
             onClick={handleSave}
-            disabled={saving || !name}
+            disabled={saving || !texts.es.name}
             className="mt-2 rounded-2xl bg-accent px-6 py-3 text-sm font-semibold text-background hover:opacity-90 disabled:opacity-50"
           >
             {saving ? "A guardar…" : "Guardar exercício"}

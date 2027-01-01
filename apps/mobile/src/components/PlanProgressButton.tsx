@@ -2,12 +2,15 @@ import { useState } from "react";
 import { View, Text, Modal, Pressable, ScrollView, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
+import { exerciseName, type Exercise } from "@tiagolifestyle/shared";
 import { supabase } from "@/lib/supabase";
 import { THEME_VARS, useTheme } from "@/context/ThemeContext";
 
+type ExerciseNames = Pick<Exercise, "name" | "name_pt" | "name_en">;
+
 interface ProgressionRow {
   orderIndex: number;
-  name: string;
+  exercise: ExerciseNames | null;
   cellsByVersion: Record<number, { sets: number | null; reps: string | null; rir: number | null } | null>;
 }
 
@@ -20,7 +23,7 @@ interface PlanProgressButtonProps {
 }
 
 export function PlanProgressButton({ clientId, planId, parentPlanId, dayName, weekday }: PlanProgressButtonProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -68,7 +71,7 @@ export function PlanProgressButton({ clientId, planId, parentPlanId, dayName, we
 
     const { data: exs } = await supabase
       .from("workout_exercises")
-      .select("day_id, order_index, sets, reps, rir, exercise:exercises(name)")
+      .select("day_id, order_index, sets, reps, rir, exercise:exercises(name, name_pt, name_en)")
       .in("day_id", dayIds)
       .order("order_index", { ascending: true });
 
@@ -78,8 +81,8 @@ export function PlanProgressButton({ clientId, planId, parentPlanId, dayName, we
       if (version === undefined) continue;
       let row = rowsByOrder.get(ex.order_index);
       if (!row) {
-        const exerciseName = Array.isArray(ex.exercise) ? ex.exercise[0]?.name : (ex.exercise as { name: string } | null)?.name;
-        row = { orderIndex: ex.order_index, name: exerciseName ?? "", cellsByVersion: {} };
+        const exercise = (Array.isArray(ex.exercise) ? ex.exercise[0] : ex.exercise) as ExerciseNames | null | undefined;
+        row = { orderIndex: ex.order_index, exercise: exercise ?? null, cellsByVersion: {} };
         rowsByOrder.set(ex.order_index, row);
       }
       row.cellsByVersion[version] = { sets: ex.sets, reps: ex.reps, rir: ex.rir };
@@ -137,7 +140,9 @@ export function PlanProgressButton({ clientId, planId, parentPlanId, dayName, we
                   <ScrollView contentContainerClassName="pb-6">
                     {rows.map((row) => (
                       <View key={row.orderIndex} className="flex-row items-center border-b border-border py-3">
-                        <Text className="w-44 pr-2 text-sm font-medium text-foreground">{row.name}</Text>
+                        <Text className="w-44 pr-2 text-sm font-medium text-foreground">
+                          {row.exercise ? exerciseName(row.exercise, i18n.language) : ""}
+                        </Text>
                         {versions.map((version) => {
                           const cell = row.cellsByVersion[version];
                           return (

@@ -72,6 +72,15 @@ export interface Exercise {
   instructions: string | null;
   common_mistakes: string | null;
   tips: string | null;
+  // Os textos acima estão em espanhol. Sem tradução, o cliente vê o espanhol.
+  name_pt?: string | null;
+  name_en?: string | null;
+  instructions_pt?: string | null;
+  instructions_en?: string | null;
+  common_mistakes_pt?: string | null;
+  common_mistakes_en?: string | null;
+  tips_pt?: string | null;
+  tips_en?: string | null;
   // Só a passadeira: deixa montar o cardio guiado no plano.
   has_guided_cardio?: boolean;
   created_by: string | null;
@@ -491,6 +500,8 @@ export interface RecordRow {
   gender: ClientSex;
   order_index: number;
   exercise_name: string;
+  exercise_name_pt?: string | null;
+  exercise_name_en?: string | null;
   image_url: string | null;
   weight_kg: number | null;
   holder_name: string | null;

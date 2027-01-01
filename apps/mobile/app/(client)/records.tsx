@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { getLevel, type ClientSex, type RecordRow } from "@tiagolifestyle/shared";
+import { exerciseName, getLevel, type ClientSex, type RecordRow } from "@tiagolifestyle/shared";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { Card } from "@/components/Card";
@@ -99,7 +99,12 @@ export default function RecordsScreen() {
                       <Ionicons name="barbell-outline" size={22} color="#9A9AA5" />
                     </View>
                   )}
-                  <Text className="flex-1 text-base font-semibold text-foreground">{record.exercise_name}</Text>
+                  <Text className="flex-1 text-base font-semibold text-foreground">
+                    {exerciseName(
+                      { name: record.exercise_name, name_pt: record.exercise_name_pt, name_en: record.exercise_name_en },
+                      i18n.language
+                    )}
+                  </Text>
                 </View>
 
                 {hasRecord ? (

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, Image, TextInput, Pressable, Modal, ScrollView, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
-import type { Exercise } from "@tiagolifestyle/shared";
+import { localizeExercise, type Exercise } from "@tiagolifestyle/shared";
 import type { PlanExercise } from "@/hooks/useWorkoutPlan";
 import { THEME_VARS, useTheme } from "@/context/ThemeContext";
 import { RestTimerChip } from "@/components/RestTimerChip";
@@ -80,28 +80,29 @@ export function ExerciseRow({
   index,
   loads,
   onSaveLoad,
-  alternatives = [],
+  alternatives: libraryAlternatives = [],
   alternativeLoads = {},
   onSaveAlternativeLoad,
   onOpenAlternatives,
   strength = [],
 }: ExerciseRowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
+  const exercise = localizeExercise(item.exercise, i18n.language);
+  const alternatives = libraryAlternatives.map((alternative) => localizeExercise(alternative, i18n.language));
   const [imageExpanded, setImageExpanded] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [alternativesOpen, setAlternativesOpen] = useState(false);
   const [expandedAlternative, setExpandedAlternative] = useState<Exercise | null>(null);
 
-  const hasDetails =
-    item.exercise.video_url || item.exercise.instructions || item.exercise.common_mistakes || item.exercise.tips;
+  const hasDetails = exercise.video_url || exercise.instructions || exercise.common_mistakes || exercise.tips;
 
   return (
     <View className="flex-row gap-3 border-b border-border py-4 last:border-b-0">
       <View className="items-center gap-2">
-        {item.exercise.image_url ? (
+        {exercise.image_url ? (
           <Pressable onPress={() => setImageExpanded(true)}>
-            <Image source={{ uri: item.exercise.image_url }} className="h-14 w-14 rounded-xl bg-surface-elevated" />
+            <Image source={{ uri: exercise.image_url }} className="h-14 w-14 rounded-xl bg-surface-elevated" />
           </Pressable>
         ) : (
           <View className="h-14 w-14 items-center justify-center rounded-xl bg-surface-elevated">
@@ -137,10 +138,10 @@ export function ExerciseRow({
                 <Text className="text-sm text-muted">{t("workout.alternativesHint")}</Text>
 
                 <View className="flex-row items-center gap-3 rounded-2xl bg-surface-elevated p-2.5">
-                  <ExerciseThumb exercise={item.exercise} size={44} />
+                  <ExerciseThumb exercise={exercise} size={44} />
                   <View className="flex-1">
                     <Text className="text-xs text-muted">{t("workout.insteadOf")}</Text>
-                    <Text className="text-sm font-semibold text-foreground">{item.exercise.name}</Text>
+                    <Text className="text-sm font-semibold text-foreground">{exercise.name}</Text>
                   </View>
                 </View>
 
@@ -212,14 +213,14 @@ export function ExerciseRow({
         </Modal>
       )}
 
-      {item.exercise.image_url && (
+      {exercise.image_url && (
         <Modal visible={imageExpanded} transparent animationType="fade" onRequestClose={() => setImageExpanded(false)}>
           <Pressable
             className="flex-1 items-center justify-center bg-black/90 p-6"
             onPress={() => setImageExpanded(false)}
           >
             <Image
-              source={{ uri: item.exercise.image_url }}
+              source={{ uri: exercise.image_url }}
               className="h-full w-full"
               resizeMode="contain"
             />
@@ -230,7 +231,7 @@ export function ExerciseRow({
       <View className="flex-1 gap-1">
         <Pressable onPress={() => setDetailsOpen(true)}>
           <Text className="text-base font-medium text-foreground">
-            {index + 1}. {item.exercise.name}
+            {index + 1}. {exercise.name}
           </Text>
         </Pressable>
 
@@ -238,11 +239,11 @@ export function ExerciseRow({
           <Pressable className="flex-1 justify-end bg-black/70" style={THEME_VARS[theme]} onPress={() => setDetailsOpen(false)}>
             <Pressable className="max-h-[80%] rounded-t-3xl bg-surface p-5" onPress={() => {}}>
               <ScrollView contentContainerClassName="gap-4 pb-6">
-                <Text className="text-lg font-semibold text-foreground">{item.exercise.name}</Text>
+                <Text className="text-lg font-semibold text-foreground">{exercise.name}</Text>
 
-                {item.exercise.video_url ? (
+                {exercise.video_url ? (
                   <Pressable
-                    onPress={() => Linking.openURL(item.exercise.video_url!)}
+                    onPress={() => Linking.openURL(exercise.video_url!)}
                     className="flex-row items-center gap-2 self-start rounded-full border border-accent px-4 py-2"
                   >
                     <Ionicons name="play-circle-outline" size={18} color="#C9A227" />
@@ -250,24 +251,24 @@ export function ExerciseRow({
                   </Pressable>
                 ) : null}
 
-                {item.exercise.instructions ? (
+                {exercise.instructions ? (
                   <View className="gap-1">
                     <Text className="text-sm font-semibold text-accent">{t("workout.instructions")}</Text>
-                    <Text className="text-sm text-foreground">{item.exercise.instructions}</Text>
+                    <Text className="text-sm text-foreground">{exercise.instructions}</Text>
                   </View>
                 ) : null}
 
-                {item.exercise.common_mistakes ? (
+                {exercise.common_mistakes ? (
                   <View className="gap-1">
                     <Text className="text-sm font-semibold text-accent">{t("workout.commonMistakes")}</Text>
-                    <Text className="text-sm text-foreground">{item.exercise.common_mistakes}</Text>
+                    <Text className="text-sm text-foreground">{exercise.common_mistakes}</Text>
                   </View>
                 ) : null}
 
-                {item.exercise.tips ? (
+                {exercise.tips ? (
                   <View className="gap-1">
                     <Text className="text-sm font-semibold text-accent">{t("workout.tips")}</Text>
-                    <Text className="text-sm text-foreground">{item.exercise.tips}</Text>
+                    <Text className="text-sm text-foreground">{exercise.tips}</Text>
                   </View>
                 ) : null}
 
@@ -303,7 +304,7 @@ export function ExerciseRow({
             </>
           ) : null}
         </Text>
-        <GuidedCardio id={item.id} name={item.exercise.name} cardio={item.guided_cardio} />
+        <GuidedCardio id={item.id} name={exercise.name} cardio={item.guided_cardio} />
         {item.notes ? (
           <View className="mt-1 rounded-lg border border-accent-muted bg-surface-elevated px-3 py-2">
             <Text className="text-sm italic text-accent">&quot;{item.notes}&quot;</Text>
@@ -313,7 +314,7 @@ export function ExerciseRow({
         <View className="mt-2 gap-2">
           <View className="flex-row items-center justify-between">
             <Text className="text-sm text-muted">{t("workout.load")} (kg):</Text>
-            <StrengthButton exerciseName={item.exercise.name} points={strength} />
+            <StrengthButton exerciseName={exercise.name} points={strength} />
           </View>
           <View className="flex-row flex-wrap gap-2">
             {Array.from({ length: item.sets ?? 0 }).map((_, setIndex) => (
