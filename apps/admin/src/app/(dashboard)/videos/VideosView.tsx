@@ -224,6 +224,7 @@ export function VideosView({
                   onMove={(direction) => move("training_videos", videos, index, direction, setVideos)}
                 />
               )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={youtubeThumbnail(video.youtube_id, "mq")}
                 alt=""
