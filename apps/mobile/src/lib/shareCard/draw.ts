@@ -8,7 +8,7 @@ export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1920;
 
 // Instagram do coach, por baixo do nome ("@…"). Vazio: aparece só o nome.
-const INSTAGRAM = "";
+const INSTAGRAM = "@tiagolifestyle_93";
 const BRAND = "TiagoLifeStyle";
 
 const INK = "#0B0B0F";
@@ -259,61 +259,50 @@ function drawBodies(ctx: Ctx, body: BodyArt) {
   drawBody(ctx, body, "back", left + width + gap, 548, height);
 }
 
-// Disco de ginásio com o peso ao centro (serve para barra, halteres e máquinas).
-function drawDisc(ctx: Ctx, load: string) {
-  const y = 932;
-  const ring = (radius: number, fill: string | CanvasGradient, width: number) => {
+// Barra com discos e o peso por baixo.
+function drawBar(ctx: Ctx, load: string) {
+  const y = 806;
+  const block = (x: number, width: number, height: number, radius: number, colors: [number, string][], border = false) => {
+    const top = y - height / 2;
+    const gradient = ctx.createLinearGradient(0, top, 0, top + height);
+    colors.forEach(([at, color]) => gradient.addColorStop(at, color));
     ctx.beginPath();
-    ctx.arc(CENTER, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
+    ctx.moveTo(x + radius, top);
+    ctx.arcTo(x + width, top, x + width, top + height, radius);
+    ctx.arcTo(x + width, top + height, x, top + height, radius);
+    ctx.arcTo(x, top + height, x, top, radius);
+    ctx.arcTo(x, top, x + width, top, radius);
+    ctx.closePath();
+    ctx.fillStyle = gradient;
     ctx.fill();
-    ctx.strokeStyle = goldGradient(ctx, CENTER - radius * 0.7, y - radius * 0.7, CENTER + radius * 0.7, y + radius * 0.7);
-    ctx.lineWidth = width;
+    if (!border) return;
+    ctx.strokeStyle = "rgba(246,222,140,0.5)";
+    ctx.lineWidth = 2;
     ctx.stroke();
   };
-  const rubber = ctx.createRadialGradient(CENTER - 70, y - 140, 0, CENTER - 70, y - 140, 560);
-  rubber.addColorStop(0, "#33333D");
-  rubber.addColorStop(1, "#131319");
-  ring(353, rubber, 15);
-  ring(267, "#0E0E13", 6);
+  const steel: [number, string][] = [[0, "#F2F0E8"], [1, "#77746B"]];
+  const gold: [number, string][] = [[0, "#F8E29A"], [0.3, "#D4AC31"], [1, "#7A5C0E"]];
+  const rubber: [number, string][] = [[0, "#474753"], [1, "#1C1C24"]];
 
-  for (let i = 0; i < 72; i++) {
-    const long = i % 6 === 0;
-    const angle = (i * 5 * Math.PI) / 180;
-    ctx.strokeStyle = long ? "rgba(217,181,68,0.9)" : "rgba(217,181,68,0.35)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(CENTER + 280 * Math.cos(angle), y + 280 * Math.sin(angle));
-    const end = long ? 299 : 290;
-    ctx.lineTo(CENTER + end * Math.cos(angle), y + end * Math.sin(angle));
-    ctx.stroke();
-  }
+  block(30, 1020, 32, 8, steel);
+  // Os dois lados são iguais, ao espelho.
+  const pair = (x: number, width: number, height: number, radius: number, colors: [number, string][], border = false) => {
+    block(x, width, height, radius, colors, border);
+    block(CARD_WIDTH - x - width, width, height, radius, colors, border);
+  };
+  pair(188, 64, 480, 12, gold, true);
+  pair(132, 48, 324, 12, rubber, true);
+  pair(260, 24, 76, 6, steel);
 
-  // Nome à volta do disco.
-  ctx.font = font("semi", 31);
-  ctx.fillStyle = GOLD;
-  const radius = 314;
-  const spacing = 9;
-  const name = [...BRAND.toUpperCase()];
-  const widths = name.map((char) => ctx.measureText(char).width);
-  let position = -(widths.reduce((total, w) => total + w, 0) + spacing * (name.length - 1)) / 2;
-  ctx.textAlign = "center";
-  name.forEach((char, i) => {
-    const angle = (position + widths[i] / 2) / radius;
-    ctx.save();
-    ctx.translate(CENTER + radius * Math.sin(angle), y - radius * Math.cos(angle));
-    ctx.rotate(angle);
-    ctx.fillText(char, 0, 0);
-    ctx.restore();
-    position += widths[i] + spacing;
-  });
-
-  const size = fitSize(ctx, load, "display", 272, 450, -0.02);
-  ctx.fillStyle = goldGradient(ctx, CENTER - 160, y - 120, CENTER + 160, y + 110);
-  write(ctx, load, CENTER, y + 20 + size * 0.2, size * -0.02, "center");
-  ctx.fillStyle = WHITE;
-  ctx.font = font("display", 66);
-  write(ctx, "kg", CENTER, y + 158, -2, "center");
+  const text = `${load}\u00A0kg`;
+  const size = fitSize(ctx, text, "display", 236, 900, -0.03);
+  const baseline = 1172 + size * 0.364;
+  const shine = ctx.createLinearGradient(0, baseline - size * 0.75, 0, baseline + size * 0.2);
+  shine.addColorStop(0, "#FBEBB0");
+  shine.addColorStop(0.6, "#D4AC31");
+  shine.addColorStop(1, "#A17C1A");
+  ctx.fillStyle = shine;
+  write(ctx, text, CENTER, baseline, size * -0.03, "center");
 }
 
 function drawCardio(ctx: Ctx, { minutes, parts }: ShareCardio, minutesLabel: string) {
@@ -395,7 +384,7 @@ export function drawShareCard(card: ShareCard, logo: HTMLImageElement | null): H
   } else {
     drawHeading(ctx, card.label, card.title, { bottom: 530, width: 930, height: 236, size: 118 });
     if (card.kind === "muscles") drawBodies(ctx, card.body);
-    else if (card.kind === "record") drawDisc(ctx, card.load);
+    else if (card.kind === "record") drawBar(ctx, card.load);
     else drawCardio(ctx, card.cardio, card.minutesLabel);
   }
   drawStats(ctx, card.stats);
